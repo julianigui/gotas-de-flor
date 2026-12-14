@@ -1,0 +1,648 @@
+// App da equipe do Gotas de Flor com Amor (PWA). Supabase + JS puro.
+// ?demo=1 abre com dados fictícios, sem login (para conhecer e testar as telas).
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
+import { relatorioCrianca, relatorioPatrocinio, relatorioGeral, textoWhatsApp } from './relatorio.js';
+
+const SB_URL = 'https://kszksajtuyvdvncdhevm.supabase.co';
+const SB_KEY = 'sb_publishable_L2dl9F-u1pj7dAaz2ctelQ_nPJDM3Pr';
+const DEMO = new URLSearchParams(location.search).has('demo');
+const sb = DEMO ? (await import('./demo.js')).criarDemo() : createClient(SB_URL, SB_KEY);
+if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// ---------- utilidades ----------
+const $ = (s, el = document) => el.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hoje = () => new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const somaDias = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const dataBR = (s) => s ? String(s).slice(0, 10).split('-').reverse().join('/') : '';
+const dataHora = (s) => s ? new Date(s).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+const brl = (v) => Number(v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+const idade = (n) => { if (!n) return ''; const d = new Date(n + 'T12:00:00'), h = new Date(); let a = h.getFullYear() - d.getFullYear(); if (h < new Date(h.getFullYear(), d.getMonth(), d.getDate())) a--; return a; };
+const uuid = () => crypto.randomUUID();
+function toast(msg, erro) { const t = document.createElement('div'); t.className = 'toast' + (erro ? ' erro' : ''); t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), erro ? 6000 : 3000); }
+function falha(e) {
+  const m = String(e?.message || e || 'Erro');
+  if (/row-level security|permission denied|42501/i.test(m)) return toast('Seu acesso não permite esta ação.', true);
+  if (/duplicate key/i.test(m)) return toast('Já existe um registro igual.', true);
+  if (/violates check constraint|abrigo_nao_apadrinha/i.test(m)) return toast('Valor não permitido: ' + m.replace(/^.*constraint\s*/i, ''), true);
+  toast(m, true);
+}
+async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
+const PAPEL = { master: 'Master', moderador: 'Moderador(a)', funcionario: 'Funcionário(a)', professor: 'Professor(a)', voluntario: 'Voluntário(a)', doador_pf: 'Doador PF', doador_pj: 'Doador PJ' };
+const TIPO_REF = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar' };
+const FIN = { uso_interno: 'Uso interno (registro no sistema)', relatorio_padrinho: 'Fotos e relatório para padrinhos', site_redes: 'Fotos no site e redes sociais', apadrinhamento_site: 'Aparecer na lista de apadrinhamento do site' };
+
+let EU = null; // perfil logado
+const eh = (...p) => EU && p.includes(EU.papel);
+const GESTAO = ['master', 'moderador', 'funcionario'], EQUIPE = [...GESTAO, 'professor', 'voluntario'];
+
+// ---------- entrada ----------
+async function iniciar() {
+  const { data: { session } } = await sb.auth.getSession();
+  if (!session) return telaLogin();
+  try { EU = await q(sb.rpc('gotas_entrar')); } catch (e) { EU = null; }
+  if (!EU) return telaSemAcesso(session.user?.email);
+  if (!EQUIPE.includes(EU.papel)) return telaSemAcesso(session.user?.email, 'Este app é para a equipe. Padrinhos recebem o relatório por e-mail e WhatsApp.');
+  montar();
+}
+function telaLogin(msg) {
+  $('#app').innerHTML = `<div class="login"><div class="logo">🌼</div><h1>Gotas · Equipe</h1><p class="sub">Entre com o e-mail e a senha que o Gotas cadastrou para você.</p>
+  <form id="fl"><label class="f">E-mail<input name="e" type="email" autocomplete="username" required></label>
+  <label class="f">Senha<input name="s" type="password" autocomplete="current-password" required></label>
+  <button class="btn" style="width:100%">Entrar</button></form>
+  <p class="sub" style="margin-top:14px">Esqueceu a senha? Peça ao responsável (master) uma senha nova.</p>
+  ${msg ? `<p class="tag no">${esc(msg)}</p>` : ''}
+  <p class="sub" style="margin-top:24px"><a href="?demo=1">Conhecer o app com dados de exemplo</a></p></div>`;
+  $('#fl').onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target; f.querySelector('button').disabled = true;
+    const { error } = await sb.auth.signInWithPassword({ email: f.e.value.trim(), password: f.s.value });
+    if (error) { f.querySelector('button').disabled = false; return toast(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : error.message, true); }
+    iniciar();
+  };
+}
+function telaSemAcesso(email, msg) {
+  $('#app').innerHTML = `<div class="login"><div class="logo">🌼</div><h1>Acesso não liberado</h1><p class="sub">${esc(msg || `O e-mail ${email || ''} ainda não está liberado na equipe do Gotas. Peça ao responsável (master).`)}</p><button class="btn sec" id="sair">Sair</button></div>`;
+  $('#sair').onclick = async () => { await sb.auth.signOut(); telaLogin(); };
+}
+
+// ---------- casca e navegação ----------
+const ABAS = [
+  ['inicio', 'Início', EQUIPE], ['presenca', 'Presença', EQUIPE], ['atividades', 'Atividades e fotos', EQUIPE],
+  ['fotos', 'Aprovar fotos', ['master', 'moderador']], ['cardapio', 'Cardápio', EQUIPE],
+  ['cadastros', 'Cadastros', GESTAO], ['site', 'Site', GESTAO], ['financeiro', 'Financeiro', ['master', 'funcionario']],
+  ['relatorios', 'Relatórios', GESTAO], ['conta', 'Minha conta', EQUIPE],
+];
+function montar() {
+  $('#app').innerHTML = `${DEMO ? '<div class="demo">MODO DEMONSTRAÇÃO · dados fictícios, nada é salvo de verdade</div>' : ''}
+  <header class="top"><div class="bar"><div style="font-size:24px">🌼</div><div style="flex:1"><b>Gotas · Equipe</b><br><small>${esc(EU.nome)} · ${esc(PAPEL[EU.papel])}</small></div><button class="sair" id="sair">Sair</button></div>
+  <nav class="abas" id="abas">${ABAS.filter((a) => a[2].includes(EU.papel)).map((a) => `<a href="#/${a[0]}" data-a="${a[0]}">${a[1]}</a>`).join('')}</nav></header><main id="main"></main>`;
+  $('#sair').onclick = async () => { await sb.auth.signOut(); location.hash = ''; DEMO ? location.reload() : telaLogin(); };
+  window.onhashchange = rota; rota();
+}
+const TELAS = {};
+async function rota() {
+  const [nome, ...resto] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
+  const aba = ABAS.find((a) => a[0] === nome && a[2].includes(EU.papel)) ? nome : 'inicio';
+  document.querySelectorAll('#abas a').forEach((a) => a.classList.toggle('on', a.dataset.a === aba));
+  const el = $('#abas a.on'); if (el) el.scrollIntoView({ block: 'nearest', inline: 'center' });
+  const main = $('#main'); main.innerHTML = '<div class="vazio">Carregando…</div>';
+  try { await TELAS[aba](main, resto.map(decodeURIComponent)); } catch (e) { console.error(e); main.innerHTML = `<div class="card"><b>Não foi possível abrir esta tela.</b><p class="sub">${esc(e.message || e)}</p></div>`; }
+}
+
+// listas de apoio
+const cache = {};
+async function lista(t, cols, ord, filtro) {
+  const k = t + cols + ord + JSON.stringify(filtro || {});
+  if (cache[k]) return cache[k];
+  let p = sb.from(t).select(cols).order(ord);
+  for (const [c, v] of Object.entries(filtro || {})) p = p.eq(c, v);
+  return (cache[k] = await q(p));
+}
+const limpaCache = () => Object.keys(cache).forEach((k) => delete cache[k]);
+const criancasAtivas = () => lista('gotas_criancas', 'id,nome,primeiro_nome,unidade,nascimento,alergias,restricoes_alimentares', 'nome', { ativo: true });
+async function consentimentos() {
+  const rows = await q(sb.from('gotas_consentimentos').select('crianca_id,finalidade,concedido,revogado_em,registrado_em').order('registrado_em', { ascending: false }));
+  const m = {}; // regra igual à do banco: o registro mais recente vale, se não revogado
+  for (const r of rows) { const k = r.crianca_id + '|' + r.finalidade; if (!(k in m)) m[k] = r.revogado_em ? null : r; }
+  return (c, fin) => { const r = m[c + '|' + fin]; return !!(r && r.concedido); };
+}
+
+// ---------- INÍCIO ----------
+TELAS.inicio = async (main) => {
+  const p = await q(sb.rpc('gotas_painel'));
+  const k = (v, l, href, alerta) => v == null ? '' : `<a class="kpi${alerta && v ? ' alerta' : ''}" href="${href || '#/inicio'}"><b>${esc(v)}</b><span>${l}</span></a>`;
+  main.innerHTML = `<h1>Olá, ${esc(EU.nome.split(' ')[0])}!</h1><p class="sub">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+  <div class="grid">${k(p.presentes_hoje + ' / ' + p.criancas_ativas, 'presentes hoje', '#/presenca')}${k(p.fotos_pendentes, 'fotos aguardando aprovação', eh('master', 'moderador') ? '#/fotos' : '#/atividades', true)}
+  ${k(p.cadastros_novos, 'cadastros novos do site', '#/site', true)}${k(p.sem_padrinho, 'crianças sem padrinho', '#/cadastros/apadrinhamentos')}
+  ${k(p.sem_consentimento, 'sem autorização de relatório', '#/cadastros/consentimentos', true)}
+  ${p.mes_despesas != null ? k(brl(p.mes_recebido), 'recebido no mês', '#/financeiro') + k(brl(p.mes_despesas), 'gasto no mês', '#/financeiro') : ''}</div>
+  ${(p.faltas_seguidas || []).length ? `<h2>⚠️ Faltaram nos 3 últimos dias</h2><div class="lista">${p.faltas_seguidas.map((c) => `<div class="item"><div class="t"><b>${esc(c.nome)}</b><span>Vale um contato com a família.</span></div></div>`).join('')}</div>` : ''}
+  <h2>Atalhos</h2><div class="acoes"><a class="btn" href="#/presenca">✔ Fazer a chamada</a><a class="btn lar" href="#/atividades">📷 Registrar atividade</a>${eh(...GESTAO) ? '<a class="btn sec" href="#/cardapio">🍲 Cardápio do dia</a>' : ''}</div>`;
+};
+
+// ---------- PRESENÇA ----------
+TELAS.presenca = async (main) => {
+  let data = hoje(), unidade = 'sede', marc = {};
+  main.innerHTML = `<h1>Presença</h1><p class="sub">Toque ✔ ou ✖ para cada criança e depois em Salvar.</p>
+  <div class="row"><label class="f">Dia<input type="date" id="pd" value="${data}" max="${hoje()}"></label><label class="f">Unidade<select id="pu"><option value="sede">Sede</option><option value="abrigo">Abrigo</option></select></label></div>
+  <div class="acoes" style="margin-bottom:12px"><button class="btn sec peq" id="todos">Marcar todos presentes</button><span class="sub" id="cont" style="margin:8px 0 0"></span></div>
+  <div class="lista" id="pl"></div><div class="acoes" style="position:sticky;bottom:12px"><button class="btn ok" id="ps" style="flex:1">Salvar chamada</button></div>`;
+  const kids = await criancasAtivas();
+  async function carrega() {
+    const ps = await q(sb.from('gotas_presencas').select('crianca_id,presente').eq('data', data));
+    marc = Object.fromEntries(ps.map((p) => [p.crianca_id, p.presente]));
+    desenha();
+  }
+  function desenha() {
+    const vis = kids.filter((k) => k.unidade === unidade);
+    $('#pl').innerHTML = vis.map((k) => `<div class="item" style="cursor:default"><div class="t"><b>${esc(k.nome)}</b><span>${idade(k.nascimento)} anos${k.alergias ? ` · <span class="tag wa">alergia: ${esc(k.alergias)}</span>` : ''}</span></div>
+      <div class="pres" data-c="${k.id}"><button class="sim${marc[k.id] === true ? ' on' : ''}" aria-label="presente">✔</button><button class="nao${marc[k.id] === false ? ' on' : ''}" aria-label="faltou">✖</button></div></div>`).join('') || '<div class="vazio">Nenhuma criança ativa nesta unidade.</div>';
+    const pres = vis.filter((k) => marc[k.id] === true).length, falt = vis.filter((k) => marc[k.id] === false).length;
+    $('#cont').textContent = `${pres} presentes · ${falt} faltas · ${vis.length - pres - falt} sem marcar`;
+  }
+  $('#pl').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; const c = b.parentElement.dataset.c; const v = b.classList.contains('sim'); marc[c] = marc[c] === v ? undefined : v; desenha(); };
+  $('#todos').onclick = () => { kids.filter((k) => k.unidade === unidade).forEach((k) => { if (marc[k.id] === undefined) marc[k.id] = true; }); desenha(); };
+  $('#pd').onchange = (e) => { data = e.target.value; carrega(); };
+  $('#pu').onchange = (e) => { unidade = e.target.value; desenha(); };
+  $('#ps').onclick = async () => {
+    const rows = Object.entries(marc).filter(([, v]) => v !== undefined).map(([c, v]) => ({ crianca_id: c, data, presente: v }));
+    if (!rows.length) return toast('Marque pelo menos uma criança.', true);
+    try { await q(sb.from('gotas_presencas').upsert(rows, { onConflict: 'crianca_id,data' })); toast(`Chamada salva (${rows.length}).`); } catch (e) { falha(e); }
+  };
+  carrega();
+};
+
+// ---------- ATIVIDADES E FOTOS ----------
+async function reduzir(file, max = 1600) {
+  const img = await createImageBitmap(file).catch(() => null);
+  if (!img) return file;
+  const r = Math.min(1, max / Math.max(img.width, img.height));
+  const c = Object.assign(document.createElement('canvas'), { width: Math.round(img.width * r), height: Math.round(img.height * r) });
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return await new Promise((ok) => c.toBlob((b) => ok(b || file), 'image/jpeg', 0.82));
+}
+TELAS.atividades = async (main) => {
+  const [ativs, kids] = await Promise.all([lista('gotas_atividades', 'id,nome,cor,sala_id', 'nome', { ativa: true }), criancasAtivas()]);
+  let data = hoje(), part = new Set(), fotos = []; // fotos: {file, url, legenda, tags:Set}
+  main.innerHTML = `<h1>Registrar atividade</h1><p class="sub">Escolha a atividade, quem participou e tire as fotos. As fotos só vão para relatórios depois da aprovação do moderador.</p>
+  <div class="card"><div class="row"><label class="f">Atividade<select id="aa">${ativs.map((a) => `<option value="${a.id}">${esc(a.nome)}</option>`).join('')}</select></label>
+  <label class="f">Dia<input type="date" id="ad" value="${data}" max="${hoje()}"></label></div>
+  <label class="f">O que fizeram (aparece no relatório do padrinho)<textarea id="ar" maxlength="400" placeholder="Ex.: aprenderam a ginga e tocaram pandeiro na roda."></textarea></label>
+  <div class="f" style="font-size:12px;font-weight:600;color:var(--muted);margin-bottom:6px">Quem participou <button class="btn sec peq" id="apt" style="margin-left:8px">todos os presentes</button></div><div class="chips" id="ap"></div></div>
+  <div class="card"><b>Fotos</b><p class="sub" style="margin:4px 0 10px">Em cada foto, toque nos nomes de quem aparece. Isso garante que só vão para relatórios as fotos de crianças com autorização da família.</p>
+  <div class="acoes"><label class="btn lar">📷 Tirar foto<input type="file" accept="image/*" capture="environment" hidden id="fc"></label><label class="btn sec">🖼 Da galeria<input type="file" accept="image/*" multiple hidden id="fg"></label></div>
+  <div class="fotos" id="af" style="margin-top:12px"></div></div>
+  <div class="acoes"><button class="btn ok" id="as" style="flex:1">Salvar atividade</button></div><p class="sub" id="aprog"></p>
+  <h2>Últimas atividades</h2><div class="lista" id="ah"></div>`;
+  async function presentes() {
+    const ps = await q(sb.from('gotas_presencas').select('crianca_id').eq('data', data).eq('presente', true));
+    return new Set(ps.map((p) => p.crianca_id));
+  }
+  function chips() {
+    $('#ap').innerHTML = kids.filter((k) => k.unidade === 'sede' || part.has(k.id)).map((k) => `<button class="chip${part.has(k.id) ? ' on' : ''}" data-c="${k.id}">${esc(k.nome.split(' ')[0])} ${esc(k.nome.split(' ').slice(-1)[0][0] || '')}.</button>`).join('');
+    desenhaFotos();
+  }
+  function desenhaFotos() {
+    const ps = kids.filter((k) => part.has(k.id));
+    $('#af').innerHTML = fotos.map((f, i) => `<div class="foto"><img src="${f.url}" alt=""><div class="c"><label class="f" style="margin-bottom:8px">Legenda<input data-l="${i}" value="${esc(f.legenda)}" maxlength="140"></label>
+      <div class="chips">${ps.map((k) => `<button class="chip${f.tags.has(k.id) ? ' on' : ''}" data-f="${i}" data-c="${k.id}">${esc(k.nome.split(' ')[0])}</button>`).join('') || '<span class="sub">Marque antes quem participou.</span>'}</div>
+      <div class="acoes"><button class="btn del peq" data-x="${i}">Remover foto</button></div></div></div>`).join('');
+  }
+  $('#ap').onclick = (e) => { const b = e.target.closest('.chip'); if (!b) return; const c = b.dataset.c; part.has(c) ? part.delete(c) : part.add(c); fotos.forEach((f) => { if (!part.has(c)) f.tags.delete(c); }); chips(); };
+  $('#apt').onclick = async () => { (await presentes()).forEach((c) => part.add(c)); chips(); };
+  $('#ad').onchange = async (e) => { data = e.target.value; part = await presentes(); chips(); };
+  $('#af').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.x) { URL.revokeObjectURL(fotos[b.dataset.x].url); fotos.splice(+b.dataset.x, 1); return desenhaFotos(); } const f = fotos[b.dataset.f]; f.tags.has(b.dataset.c) ? f.tags.delete(b.dataset.c) : f.tags.add(b.dataset.c); b.classList.toggle('on'); };
+  $('#af').oninput = (e) => { if (e.target.dataset.l) fotos[e.target.dataset.l].legenda = e.target.value; };
+  const addFotos = (fl) => { [...fl].forEach((file) => fotos.push({ file, url: URL.createObjectURL(file), legenda: '', tags: new Set() })); desenhaFotos(); };
+  $('#fc').onchange = (e) => { addFotos(e.target.files); e.target.value = ''; };
+  $('#fg').onchange = (e) => { addFotos(e.target.files); e.target.value = ''; };
+  $('#as').onclick = async () => {
+    if (!part.size) return toast('Marque quem participou.', true);
+    const bt = $('#as'); bt.disabled = true; const prog = $('#aprog');
+    try {
+      const at = ativs.find((a) => a.id === $('#aa').value);
+      const aula = await q(sb.from('gotas_aulas').insert({ atividade_id: at.id, sala_id: at.sala_id, data, resumo: $('#ar').value.trim() || null }).select('id').single());
+      await q(sb.from('gotas_aula_criancas').insert([...part].map((c) => ({ aula_id: aula.id, crianca_id: c }))));
+      for (let i = 0; i < fotos.length; i++) {
+        prog.textContent = `Enviando foto ${i + 1} de ${fotos.length}…`;
+        const f = fotos[i], path = `${aula.id}/${uuid()}.jpg`;
+        await q(sb.storage.from('gotas-fotos').upload(path, await reduzir(f.file), { contentType: 'image/jpeg' }));
+        const ft = await q(sb.from('gotas_fotos').insert({ aula_id: aula.id, storage_path: path, legenda: f.legenda || null }).select('id').single());
+        if (f.tags.size) await q(sb.from('gotas_foto_criancas').insert([...f.tags].map((c) => ({ foto_id: ft.id, crianca_id: c }))));
+      }
+      prog.textContent = ''; toast(`Atividade salva${fotos.length ? ` com ${fotos.length} foto(s) para aprovação` : ''}.`);
+      fotos.forEach((f) => URL.revokeObjectURL(f.url)); fotos = []; $('#ar').value = ''; desenhaFotos(); historico();
+    } catch (e) { falha(e); prog.textContent = ''; } finally { bt.disabled = false; }
+  };
+  async function historico() {
+    const aulas = await q(sb.from('gotas_aulas').select('id,data,resumo,atividade_id').order('data', { ascending: false }).order('criado_em', { ascending: false }).limit(15));
+    const ids = aulas.map((a) => a.id);
+    const [ac, fs] = ids.length ? await Promise.all([q(sb.from('gotas_aula_criancas').select('aula_id').in('aula_id', ids)), q(sb.from('gotas_fotos').select('aula_id,status').in('aula_id', ids))]) : [[], []];
+    const n = (arr, id) => arr.filter((x) => x.aula_id === id).length;
+    $('#ah').innerHTML = aulas.map((a) => { const at = ativs.find((x) => x.id === a.atividade_id); return `<div class="item" style="cursor:default"><span style="width:12px;height:12px;border-radius:6px;background:${esc(at?.cor || '#999')}"></span><div class="t"><b>${esc(at?.nome || 'Atividade')} · ${dataBR(a.data)}</b><span>${n(ac, a.id)} crianças · ${n(fs, a.id)} fotos${fs.some((f) => f.aula_id === a.id && f.status === 'pendente') ? ' <span class="tag wa">aguardando aprovação</span>' : ''}${a.resumo ? ' · ' + esc(a.resumo) : ''}</span></div></div>`; }).join('') || '<div class="vazio">Nenhuma atividade registrada ainda.</div>';
+  }
+  part = await presentes(); chips(); historico();
+};
+
+// ---------- APROVAR FOTOS (moderação + direito de imagem) ----------
+TELAS.fotos = async (main, [aba = 'pendente']) => {
+  main.innerHTML = `<h1>Aprovar fotos</h1><p class="sub">Confira quem aparece em cada foto. O sistema só libera para relatórios e redes as crianças com autorização assinada pela família, e registra quem aprovou.</p>
+  <div class="acoes" style="margin-bottom:14px">${[['pendente', 'Aguardando'], ['aprovada', 'Aprovadas'], ['rejeitada', 'Rejeitadas']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/fotos/${k}">${l}</a>`).join('')}</div><div class="fotos" id="fl"></div>`;
+  const [fs, kids, perfis, aulas, ativs, tem] = await Promise.all([
+    q(sb.from('gotas_fotos').select('id,aula_id,storage_path,legenda,status,pode_site_redes,enviada_por,enviada_em,moderado_por,moderado_em,motivo_rejeicao').eq('status', aba).order('enviada_em', { ascending: aba === 'pendente' }).limit(60)),
+    criancasAtivas(), lista('gotas_perfis', 'id,nome', 'nome'), q(sb.from('gotas_aulas').select('id,data,atividade_id').order('data', { ascending: false }).limit(500)),
+    lista('gotas_atividades', 'id,nome', 'nome'), consentimentos()]);
+  const tags = fs.length ? await q(sb.from('gotas_foto_criancas').select('foto_id,crianca_id').in('foto_id', fs.map((f) => f.id))) : [];
+  const urls = fs.length ? await q(sb.storage.from('gotas-fotos').createSignedUrls(fs.map((f) => f.storage_path), 3600)) : [];
+  const nome = (arr, id, c = 'nome') => arr.find((x) => x.id === id)?.[c] || '';
+  function card(f, i) {
+    const t = tags.filter((x) => x.foto_id === f.id).map((x) => x.crianca_id);
+    const okRel = t.every((c) => tem(c, 'relatorio_padrinho')), okSite = t.every((c) => tem(c, 'site_redes'));
+    const au = aulas.find((a) => a.id === f.aula_id);
+    return `<div class="foto" data-id="${f.id}"><img src="${esc(urls[i]?.signedUrl || '')}" alt="" loading="lazy"><div class="c">
+      <b>${esc(nome(ativs, au?.atividade_id))} · ${dataBR(au?.data)}</b><div class="sub" style="margin:2px 0 8px">Enviada por ${esc(nome(perfis, f.enviada_por) || '—')} ${f.legenda ? '· ' + esc(f.legenda) : ''}</div>
+      <div style="margin-bottom:8px">${t.length ? t.map((c) => `<div style="margin:3px 0"><b style="font-size:13px">${esc(nome(kids, c))}</b> <span class="tag ${tem(c, 'relatorio_padrinho') ? 'ok' : 'no'}">relatório ${tem(c, 'relatorio_padrinho') ? '✔' : '✖'}</span><span class="tag ${tem(c, 'site_redes') ? 'ok' : 'no'}">site/redes ${tem(c, 'site_redes') ? '✔' : '✖'}</span>${f.status === 'pendente' ? `<a href="#" data-tira="${c}" style="font-size:12px">tirar</a>` : ''}</div>`).join('') : '<span class="tag wa">Ninguém marcado na foto</span>'}</div>
+      ${f.status === 'pendente' ? `<select data-poe style="width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);margin-bottom:8px"><option value="">+ marcar criança que aparece…</option>${kids.filter((k) => !t.includes(k.id)).map((k) => `<option value="${k.id}">${esc(k.nome)}</option>`).join('')}</select>
+      <div class="acoes"><button class="btn ok peq" data-ap="rel" ${okRel ? '' : 'disabled title="Falta autorização de alguma criança"'}>Aprovar p/ relatórios</button><button class="btn peq" data-ap="site" ${okRel && okSite ? '' : 'disabled title="Falta autorização de site/redes"'}>Aprovar + site e redes</button><button class="btn del peq" data-rej>Rejeitar</button></div>
+      ${!okRel ? '<p class="sub" style="margin-top:6px">Há criança sem autorização para relatório: rejeite ou tire a marcação (e a foto não poderá mostrar a criança).</p>' : ''}`
+      : `<div class="sub">${f.status === 'aprovada' ? 'Aprovada' : 'Rejeitada'} por <b>${esc(nome(perfis, f.moderado_por) || '—')}</b> em ${dataHora(f.moderado_em)}${f.status === 'aprovada' ? ` · site/redes: <b>${f.pode_site_redes ? 'sim' : 'não'}</b>` : ''}${f.motivo_rejeicao ? ' · ' + esc(f.motivo_rejeicao) : ''}</div>
+      <div class="acoes">${f.status === 'aprovada' ? `<button class="btn del peq" data-rev>Retirar aprovação</button>${f.pode_site_redes ? `<a class="btn sec peq" href="${esc(urls[i]?.signedUrl || '#')}" download target="_blank">Baixar p/ redes</a>` : ''}` : '<button class="btn sec peq" data-volta>Voltar para análise</button>'}</div>`}
+    </div></div>`;
+  }
+  $('#fl').innerHTML = fs.map(card).join('') || '<div class="vazio">Nada por aqui. 🎉</div>';
+  const muda = async (id, patch, msg) => { try { await q(sb.from('gotas_fotos').update(patch).eq('id', id)); toast(msg); rota(); } catch (e) { falha(e); } };
+  $('#fl').onclick = async (e) => {
+    const el = e.target.closest('[data-ap],[data-rej],[data-rev],[data-volta],[data-tira]'); if (!el) return; e.preventDefault();
+    const id = el.closest('.foto').dataset.id;
+    if (el.dataset.tira) { try { await q(sb.from('gotas_foto_criancas').delete().eq('foto_id', id).eq('crianca_id', el.dataset.tira)); rota(); } catch (x) { falha(x); } return; }
+    if (el.dataset.ap) return muda(id, { status: 'aprovada', pode_site_redes: el.dataset.ap === 'site' }, 'Foto aprovada.');
+    if ('rej' in el.dataset) { const m = prompt('Motivo (opcional):') ?? null; if (m === null) return; return muda(id, { status: 'rejeitada', pode_site_redes: false, motivo_rejeicao: m || null }, 'Foto rejeitada.'); }
+    if ('rev' in el.dataset) { if (!confirm('Retirar a aprovação? A foto deixa de aparecer nos próximos relatórios.')) return; return muda(id, { status: 'rejeitada', pode_site_redes: false, motivo_rejeicao: 'aprovação retirada' }, 'Aprovação retirada.'); }
+    if ('volta' in el.dataset) return muda(id, { status: 'pendente', motivo_rejeicao: null }, 'Foto voltou para análise.');
+  };
+  $('#fl').onchange = async (e) => { if (!('poe' in e.target.dataset) || !e.target.value) return; try { await q(sb.from('gotas_foto_criancas').insert({ foto_id: e.target.closest('.foto').dataset.id, crianca_id: e.target.value })); rota(); } catch (x) { falha(x); } };
+};
+
+// ---------- CARDÁPIO ----------
+TELAS.cardapio = async (main) => {
+  let data = hoje(); const pode = eh(...GESTAO);
+  const recs = await lista('gotas_receitas', 'id,nome', 'nome');
+  main.innerHTML = `<h1>Cardápio</h1><p class="sub">O que foi servido em cada dia. Os nutrientes saem da tabela de alimentos (TACO) e vão para o relatório dos padrinhos.</p>
+  <div class="row"><label class="f">Dia<input type="date" id="cd" value="${data}"></label></div><div id="cl"></div>
+  ${pode ? `<div class="card"><b>Adicionar prato</b><div class="row" style="margin-top:10px"><label class="f">Refeição<select id="ct">${Object.entries(TIPO_REF).map(([k, v]) => `<option value="${k}"${k === 'almoco' ? ' selected' : ''}>${v}</option>`).join('')}</select></label>
+  <label class="f">Prato<select id="cr">${recs.map((r) => `<option value="${r.id}">${esc(r.nome)}</option>`).join('')}</select></label><label class="f">Porções por criança<input id="cp" type="number" min="0.25" step="0.25" value="1"></label></div>
+  <div class="acoes"><button class="btn" id="ca">Adicionar</button><button class="btn sec" id="cc">Copiar do dia anterior</button><a class="btn sec" href="#/cadastros/receitas">Pratos e ingredientes</a></div></div>` : ''}`;
+  async function carrega() {
+    const refs = await q(sb.from('gotas_refeicoes').select('id,tipo').eq('data', data));
+    const ids = refs.map((r) => r.id);
+    const [itens, mac] = ids.length ? await Promise.all([q(sb.from('gotas_refeicao_itens').select('refeicao_id,receita_id,porcoes').in('refeicao_id', ids)), q(sb.from('gotas_v_refeicao_macros').select('*').in('refeicao_id', ids))]) : [[], []];
+    const ordem = Object.keys(TIPO_REF);
+    refs.sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo));
+    const tot = mac.reduce((s, m) => ({ kcal: s.kcal + +m.kcal, p: s.p + +m.proteina_g, c: s.c + +m.carboidrato_g, g: s.g + +m.gordura_g, f: s.f + +m.fibra_g }), { kcal: 0, p: 0, c: 0, g: 0, f: 0 });
+    $('#cl').innerHTML = refs.map((r) => { const m = mac.find((x) => x.refeicao_id === r.id) || {}; return `<div class="card"><b>${TIPO_REF[r.tipo]}</b>
+      <div style="margin-top:6px">${itens.filter((i) => i.refeicao_id === r.id).map((i) => `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0">${esc(recs.find((x) => x.id === i.receita_id)?.nome)} <span class="sub" style="margin:0">${i.porcoes} porção ${pode ? `<a href="#" data-del="${r.id}|${i.receita_id}">remover</a>` : ''}</span></div>`).join('')}</div>
+      <div class="macro"><span><b>${Math.round(m.kcal || 0)}</b> kcal</span><span>proteína <b>${(+m.proteina_g || 0).toFixed(1)} g</b></span><span>carboidrato <b>${(+m.carboidrato_g || 0).toFixed(1)} g</b></span><span>gordura <b>${(+m.gordura_g || 0).toFixed(1)} g</b></span><span>fibra <b>${(+m.fibra_g || 0).toFixed(1)} g</b></span></div></div>`; }).join('')
+      + (refs.length ? `<div class="card" style="background:var(--navy);color:#fff"><b>Total do dia por criança</b><div class="macro" style="color:#cfd3f5"><span><b style="color:#fff">${Math.round(tot.kcal)}</b> kcal</span><span>proteína <b style="color:#fff">${tot.p.toFixed(1)} g</b></span><span>carboidrato <b style="color:#fff">${tot.c.toFixed(1)} g</b></span><span>gordura <b style="color:#fff">${tot.g.toFixed(1)} g</b></span><span>fibra <b style="color:#fff">${tot.f.toFixed(1)} g</b></span></div></div>` : '<div class="vazio">Nada lançado neste dia.</div>');
+  }
+  $('#cd').onchange = (e) => { data = e.target.value; carrega(); };
+  $('#cl').onclick = async (e) => { const a = e.target.closest('[data-del]'); if (!a) return; e.preventDefault(); const [r, rc] = a.dataset.del.split('|'); try { await q(sb.from('gotas_refeicao_itens').delete().eq('refeicao_id', r).eq('receita_id', rc)); carrega(); } catch (x) { falha(x); } };
+  async function refeicao(tipo) {
+    const ex = await q(sb.from('gotas_refeicoes').select('id').eq('data', data).eq('tipo', tipo).maybeSingle());
+    return ex?.id || (await q(sb.from('gotas_refeicoes').insert({ data, tipo }).select('id').single())).id;
+  }
+  if (pode) {
+    $('#ca').onclick = async () => { try { const id = await refeicao($('#ct').value); await q(sb.from('gotas_refeicao_itens').upsert({ refeicao_id: id, receita_id: $('#cr').value, porcoes: +$('#cp').value || 1 }, { onConflict: 'refeicao_id,receita_id' })); carrega(); toast('Prato adicionado.'); } catch (x) { falha(x); } };
+    $('#cc').onclick = async () => {
+      try {
+        let ant = somaDias(data, -1), refs = [];
+        for (let i = 0; i < 7 && !refs.length; i++, ant = somaDias(ant, -1)) refs = await q(sb.from('gotas_refeicoes').select('id,tipo').eq('data', ant));
+        if (!refs.length) return toast('Não achei cardápio nos 7 dias anteriores.', true);
+        const itens = await q(sb.from('gotas_refeicao_itens').select('refeicao_id,receita_id,porcoes').in('refeicao_id', refs.map((r) => r.id)));
+        for (const r of refs) { const id = await refeicao(r.tipo); const its = itens.filter((i) => i.refeicao_id === r.id).map((i) => ({ refeicao_id: id, receita_id: i.receita_id, porcoes: i.porcoes })); if (its.length) await q(sb.from('gotas_refeicao_itens').upsert(its, { onConflict: 'refeicao_id,receita_id' })); }
+        carrega(); toast('Cardápio copiado.');
+      } catch (x) { falha(x); }
+    };
+  }
+  carrega();
+};
+
+// ---------- CADASTROS (genérico) ----------
+const SIM = 'bool';
+const ENT = {
+  criancas: { t: 'gotas_criancas', nome: 'Crianças', ord: 'nome', lin: (r) => [r.nome, `${r.unidade === 'abrigo' ? 'Abrigo' : 'Sede'} · ${idade(r.nascimento)} anos${r.ativo === false ? ' · inativa' : ''}${r.apadrinhavel ? '' : ' · não apadrinhável'}`],
+    campos: [['nome', 'Nome completo', 'text', 1], ['familia_id', 'Família', 'fk:gotas_familias:nome_referencia'], ['nascimento', 'Nascimento', 'date'], ['unidade', 'Unidade', 'sel:sede=Sede,abrigo=Abrigo (não é apadrinhada)', 1], ['escola', 'Escola'], ['serie', 'Série'], ['turno', 'Turno na escola', 'sel:manhã,tarde,integral'],
+      ['interesses', 'Do que gosta (aparece para quem vai apadrinhar)', 'area'], ['alergias', 'Alergias', 'area'], ['restricoes_alimentares', 'Restrições alimentares', 'area'], ['saude_obs', 'Saúde (observações)', 'area'], ['apadrinhavel', 'Pode ser apadrinhada', SIM, 0, true], ['ativo', 'Frequenta o Gotas', SIM, 0, true], ['entrada', 'Entrou em', 'date'], ['saida', 'Saiu em', 'date']],
+    links: (r) => [[`#/cadastros/consentimentos/crianca_id=${r.id}`, 'Autorizações da família'], [`#/cadastros/apadrinhamentos/crianca_id=${r.id}`, 'Padrinhos']] },
+  familias: { t: 'gotas_familias', nome: 'Famílias', ord: 'nome_referencia', lin: (r) => [r.nome_referencia, [r.bairro, r.telefone].filter(Boolean).join(' · ')],
+    campos: [['nome_referencia', 'Nome da família (ex.: Família Silva)', 'text', 1], ['telefone', 'Telefone', 'tel'], ['email', 'E-mail', 'email'], ['endereco', 'Endereço'], ['bairro', 'Bairro'], ['renda_familiar', 'Renda familiar (R$)', 'num'], ['pessoas_na_casa', 'Pessoas na casa', 'num'], ['nis', 'NIS'], ['observacoes', 'Observações', 'area']],
+    links: (r) => [[`#/cadastros/familiares/familia_id=${r.id}`, 'Responsáveis e contatos'], [`#/cadastros/criancas/familia_id=${r.id}`, 'Crianças']] },
+  familiares: { t: 'gotas_familiares', nome: 'Responsáveis', ord: 'nome', lin: (r) => [r.nome, [r.parentesco, r.telefone, r.responsavel_legal ? 'responsável legal' : '', r.autorizado_buscar ? 'pode buscar' : ''].filter(Boolean).join(' · ')],
+    campos: [['familia_id', 'Família', 'fk:gotas_familias:nome_referencia', 1], ['nome', 'Nome', 'text', 1], ['parentesco', 'Parentesco'], ['telefone', 'Telefone', 'tel'], ['documento', 'Documento'], ['responsavel_legal', 'Responsável legal', SIM], ['autorizado_buscar', 'Autorizado a buscar a criança', SIM], ['contato_emergencia', 'Contato de emergência', SIM]] },
+  consentimentos: { t: 'gotas_consentimentos', nome: 'Autorizações (LGPD e imagem)', ord: 'registrado_em', desc: true, novoSo: true, lin: (r, x) => [`${x.nomeFk('crianca_id', r.crianca_id)} · ${FIN[r.finalidade]}`, `${r.concedido ? '✔ autorizado' : '✖ não autorizado'}${r.revogado_em ? ' · REVOGADO' : ''} · ${esc(r.responsavel_nome)} · ${dataBR(r.data_assinatura || r.registrado_em)}${r.documento_path ? ' · 📎 termo' : ' · sem termo anexado'}`],
+    ajuda: 'Cada autorização fica registrada com quem assinou e quem lançou no sistema. Para mudar, lance uma nova (a mais recente vale) ou marque como revogada.',
+    campos: [['crianca_id', 'Criança', 'fk:gotas_criancas:nome', 1], ['finalidade', 'Para quê', 'sel:' + Object.entries(FIN).map(([k, v]) => `${k}=${v}`).join(','), 1], ['concedido', 'A família autorizou', SIM, 0, true], ['responsavel_nome', 'Quem assinou (responsável legal)', 'text', 1], ['responsavel_parentesco', 'Parentesco'], ['data_assinatura', 'Data da assinatura', 'date'], ['documento_path', 'Termo assinado (foto ou PDF)', 'file:gotas-termos'], ['revogado_em', 'Revogado em', 'datetime']] },
+  doadores: { t: 'gotas_doadores', nome: 'Doadores', ord: 'nome', lin: (r) => [r.nome, `${r.tipo} · ${r.plano || 'sem plano'}${r.valor_mensal ? ' · ' + brl(r.valor_mensal) + '/mês' : ''}${r.ativo === false ? ' · inativo' : ''}`],
+    campos: [['tipo', 'Tipo', 'sel:PF=Pessoa física,PJ=Empresa', 1], ['nome', 'Nome / razão social', 'text', 1], ['documento', 'CPF / CNPJ'], ['email', 'E-mail (recebe os relatórios)', 'email'], ['telefone', 'WhatsApp', 'tel'], ['contato_nome', 'Pessoa de contato (empresa)'], ['conta_azul_nome', 'Nome igual ao do Conta Azul (para casar os pagamentos)'], ['plano', 'Plano', 'sel:amigo=Amigo do Gotas,padrinho=Padrinho/Madrinha,empresa=Empresa Amiga,avulso=Doação avulsa'], ['valor_mensal', 'Valor mensal (R$)', 'num'], ['ativo', 'Ativo', SIM, 0, true], ['origem', 'Como chegou']],
+    links: (r) => [[`#/cadastros/apadrinhamentos/doador_id=${r.id}`, 'Afilhados'], [`#/cadastros/patrocinios/doador_id=${r.id}`, 'Patrocínios']] },
+  apadrinhamentos: { t: 'gotas_apadrinhamentos', nome: 'Apadrinhamentos', ord: 'criado_em', desc: true, lin: (r, x) => [`${x.nomeFk('crianca_id', r.crianca_id)} ← ${x.nomeFk('doador_id', r.doador_id)}`, `${r.valor_mensal ? brl(r.valor_mensal) + '/mês · ' : ''}desde ${dataBR(r.inicio)}${r.fim ? ' até ' + dataBR(r.fim) : ''}`],
+    ajuda: 'Uma criança pode ter vários padrinhos. Crianças do abrigo não são apadrinhadas.',
+    campos: [['crianca_id', 'Criança', 'fk:gotas_criancas:nome', 1], ['doador_id', 'Padrinho / madrinha', 'fk:gotas_doadores:nome', 1], ['valor_mensal', 'Valor mensal (R$)', 'num'], ['inicio', 'Início', 'date'], ['fim', 'Fim', 'date']] },
+  patrocinios: { t: 'gotas_patrocinios', nome: 'Patrocínios de empresas', ord: 'inicio', desc: true, lin: (r, x) => [`${x.nomeFk('doador_id', r.doador_id)} → ${r.alvo === 'sala' ? x.nomeFk('sala_id', r.sala_id) : r.alvo === 'atividade' ? x.nomeFk('atividade_id', r.atividade_id) : 'Gotas (geral)'}`, `${esc(r.descricao || '')}${r.valor ? ' · ' + brl(r.valor) : ''}`],
+    ajuda: 'A empresa recebe toda semana o relatório da atividade ou da sala que patrocina (ex.: reforma do ar-condicionado da sala de informática → todas as atividades daquela sala).',
+    campos: [['doador_id', 'Empresa / doador', 'fk:gotas_doadores:nome', 1], ['alvo', 'O que patrocina', 'sel:atividade=Uma atividade,sala=Uma sala,geral=O Gotas em geral', 1], ['atividade_id', 'Atividade', 'fk:gotas_atividades:nome'], ['sala_id', 'Sala', 'fk:gotas_salas:nome'], ['descricao', 'Descrição (ex.: reforma dos ar-condicionados)'], ['valor', 'Valor (R$)', 'num'], ['inicio', 'Início', 'date'], ['fim', 'Fim', 'date']] },
+  voluntarios: { t: 'gotas_voluntarios', nome: 'Voluntários', ord: 'nome', lin: (r) => [r.nome, `${r.tipo || 'PF'} · ${r.area || ''} · ${r.status || ''}${r.antecedentes_ok ? ' · antecedentes ok' : ''}${r.termo_assinado_em ? ' · termo assinado' : ''}`],
+    ajuda: 'Para o voluntário lançar presença e fotos no app, crie também o acesso dele em Equipe.',
+    campos: [['tipo', 'Tipo', 'sel:PF=Pessoa física,PJ=Empresa'], ['nome', 'Nome', 'text', 1], ['documento', 'CPF / CNPJ'], ['email', 'E-mail', 'email'], ['telefone', 'WhatsApp', 'tel'], ['area', 'Área'], ['disponibilidade', 'Disponibilidade'], ['mensagem', 'Observações', 'area'], ['status', 'Situação', 'sel:novo=Novo,em_analise=Em análise,aprovado=Aprovado,inativo=Inativo'], ['antecedentes_ok', 'Atestado de antecedentes conferido', SIM], ['termo_assinado_em', 'Termo de voluntariado assinado em', 'date']] },
+  vagas: { t: 'gotas_vagas', nome: 'Vagas de voluntariado (site)', ord: 'ordem', lin: (r) => [`${r.emoji || ''} ${r.titulo}`, `${r.aberta ? 'aberta' : 'fechada'}${r.urgente ? ' · urgente' : ''}`], ajuda: 'O que estiver como aberta aparece na hora no site e o assistente do site também passa a falar dela.',
+    campos: [['titulo', 'Título', 'text', 1], ['descricao', 'Descrição', 'area'], ['emoji', 'Emoji'], ['urgente', 'Urgente', SIM], ['aberta', 'Aberta (aparece no site)', SIM, 0, true], ['ordem', 'Ordem', 'num']] },
+  atividades: { t: 'gotas_atividades', nome: 'Atividades', ord: 'nome', lin: (r, x) => [r.nome, `${x.nomeFk('sala_id', r.sala_id) || 'sem sala'}${r.ativa === false ? ' · inativa' : ''}`],
+    campos: [['nome', 'Nome', 'text', 1], ['descricao', 'Descrição', 'area'], ['cor', 'Cor', 'color'], ['sala_id', 'Sala', 'fk:gotas_salas:nome'], ['ativa', 'Ativa', SIM, 0, true]],
+    links: (r) => [[`#/cadastros/responsaveis/atividade_id=${r.id}`, 'Professores e voluntários responsáveis']] },
+  responsaveis: { t: 'gotas_atividade_responsaveis', nome: 'Responsáveis por atividade', pk: ['atividade_id', 'perfil_id'], ord: 'atividade_id', lin: (r, x) => [x.nomeFk('perfil_id', r.perfil_id), x.nomeFk('atividade_id', r.atividade_id)],
+    campos: [['atividade_id', 'Atividade', 'fk:gotas_atividades:nome', 1], ['perfil_id', 'Pessoa da equipe', 'fk:gotas_perfis:nome', 1]] },
+  salas: { t: 'gotas_salas', nome: 'Salas', ord: 'nome', lin: (r) => [r.nome, ''], campos: [['nome', 'Nome', 'text', 1]] },
+  alimentos: { t: 'gotas_alimentos', nome: 'Alimentos (por 100 g)', ord: 'nome', lin: (r) => [r.nome, `${r.kcal} kcal · P ${r.proteina_g} · C ${r.carboidrato_g} · G ${r.gordura_g} · F ${r.fibra_g}`], ajuda: 'Valores por 100 g, da Tabela TACO (Unicamp). A nutricionista deve conferir.',
+    campos: [['nome', 'Alimento', 'text', 1], ['kcal', 'kcal', 'num'], ['proteina_g', 'Proteína (g)', 'num'], ['carboidrato_g', 'Carboidrato (g)', 'num'], ['gordura_g', 'Gordura (g)', 'num'], ['fibra_g', 'Fibra (g)', 'num'], ['fonte', 'Fonte']] },
+  receitas: { t: 'gotas_receitas', nome: 'Pratos', ord: 'nome', lin: (r) => [r.nome, r.obs || ''], campos: [['nome', 'Nome do prato', 'text', 1], ['obs', 'Observações', 'area']],
+    links: (r) => [[`#/cadastros/ingredientes/receita_id=${r.id}`, 'Ingredientes por porção']] },
+  ingredientes: { t: 'gotas_receita_itens', nome: 'Ingredientes por porção', pk: ['receita_id', 'alimento_id'], ord: 'receita_id', lin: (r, x) => [`${x.nomeFk('alimento_id', r.alimento_id)} · ${r.gramas_por_porcao} g`, x.nomeFk('receita_id', r.receita_id)],
+    campos: [['receita_id', 'Prato', 'fk:gotas_receitas:nome', 1], ['alimento_id', 'Alimento', 'fk:gotas_alimentos:nome', 1], ['gramas_por_porcao', 'Gramas por porção', 'num', 1]] },
+  equipe: { t: 'gotas_perfis', nome: 'Equipe e acessos', ord: 'nome', especial: true },
+};
+const GRUPOS = [['Crianças e famílias', ['criancas', 'familias', 'familiares', 'consentimentos']], ['Doadores', ['doadores', 'apadrinhamentos', 'patrocinios']], ['Voluntariado', ['voluntarios', 'vagas']], ['Atividades', ['atividades', 'responsaveis', 'salas']], ['Alimentação', ['alimentos', 'receitas', 'ingredientes']], ['Acessos', ['equipe']]];
+
+async function opcoesFk(spec) { const [, t, c] = spec.split(':'); return lista(t, `id,${c}`, c); }
+async function auxFk(e) {
+  const m = {};
+  for (const [k, , tipo] of e.campos) if (String(tipo).startsWith('fk:')) m[k] = Object.fromEntries((await opcoesFk(tipo)).map((o) => [o.id, o[tipo.split(':')[2]]]));
+  return { nomeFk: (k, id) => esc(m[k]?.[id] ?? '') };
+}
+TELAS.cadastros = async (main, [ent, arg]) => {
+  if (!ent || !ENT[ent]) {
+    main.innerHTML = `<h1>Cadastros</h1><p class="sub">Tudo o que a equipe de gestão mantém.</p>` + GRUPOS.map(([g, es]) => `<h2>${g}</h2><div class="lista">${es.map((k) => `<a class="item" href="#/cadastros/${k}" style="text-decoration:none;color:inherit"><div class="t"><b>${ENT[k].nome}</b></div><span>›</span></a>`).join('')}</div>`).join('');
+    return;
+  }
+  const e = ENT[ent];
+  if (e.especial) return telaEquipe(main);
+  if (arg && arg.startsWith('id=')) return formEnt(main, ent, arg.slice(3));
+  if (arg === 'novo' || (arg && arg.startsWith('novo&'))) return formEnt(main, ent, null, Object.fromEntries(new URLSearchParams(arg.slice(5))));
+  const filtro = arg && arg.includes('=') ? Object.fromEntries([arg.split('=')]) : null;
+  let p = sb.from(e.t).select('*').order(e.ord, { ascending: !e.desc }).limit(500);
+  if (filtro) for (const [k, v] of Object.entries(filtro)) p = p.eq(k, v);
+  const [rows, x] = await Promise.all([q(p), auxFk(e)]);
+  const pk = e.pk || ['id'];
+  main.innerHTML = `<a class="voltar" href="#/cadastros">‹ Cadastros</a><h1>${e.nome}</h1>${e.ajuda ? `<p class="sub">${e.ajuda}</p>` : '<p class="sub"></p>'}
+  <div class="row" style="margin-bottom:12px"><label class="f" style="margin:0">Buscar<input id="cb" placeholder="digite para filtrar"></label><div style="flex:0 0 auto"><a class="btn" href="#/cadastros/${ent}/novo${filtro ? '&' + new URLSearchParams(filtro) : ''}">+ Novo</a></div></div>
+  ${filtro ? `<p class="sub">Filtrado. <a href="#/cadastros/${ent}">ver todos</a></p>` : ''}<div class="lista" id="cl"></div>`;
+  const desenha = (txt) => {
+    const t = (txt || '').toLowerCase();
+    $('#cl').innerHTML = rows.map((r) => [r, e.lin(r, x)]).filter(([, l]) => !t || (l[0] + ' ' + l[1]).toLowerCase().includes(t)).map(([r, l]) =>
+      `<a class="item" style="text-decoration:none;color:inherit" href="#/cadastros/${ent}/id=${encodeURIComponent(pk.map((k) => r[k]).join('|'))}"><div class="t"><b>${l[0]}</b><span>${l[1]}</span></div><span>›</span></a>`).join('') || '<div class="vazio">Nada cadastrado.</div>';
+  };
+  $('#cb').oninput = (ev) => desenha(ev.target.value); desenha();
+};
+async function formEnt(main, ent, id, pre = {}) {
+  const e = ENT[ent], pk = e.pk || ['id'];
+  let r = { ...pre };
+  if (id) { let p = sb.from(e.t).select('*'); id.split('|').forEach((v, i) => { p = p.eq(pk[i], v); }); r = await q(p.single()); }
+  else for (const [k, , tipo, , def] of e.campos) if (def !== undefined && r[k] === undefined) r[k] = def;
+  const opts = {};
+  for (const [k, , tipo] of e.campos) if (String(tipo).startsWith('fk:')) opts[k] = await opcoesFk(tipo);
+  const campo = ([k, rot, tipo = 'text', obrig]) => {
+    const v = r[k] ?? '', req = obrig ? ' required' : '';
+    if (tipo === SIM) return `<label class="chk"><input type="checkbox" name="${k}" ${r[k] ? 'checked' : ''}> ${rot}</label>`;
+    if (tipo === 'area') return `<label class="f">${rot}<textarea name="${k}"${req}>${esc(v)}</textarea></label>`;
+    if (tipo.startsWith('sel:')) return `<label class="f">${rot}<select name="${k}"${req}><option value=""></option>${tipo.slice(4).split(',').map((o) => { const [a, b] = o.split('='); return `<option value="${esc(a)}" ${String(v) === a ? 'selected' : ''}>${esc(b || a)}</option>`; }).join('')}</select></label>`;
+    if (tipo.startsWith('fk:')) { const c = tipo.split(':')[2]; return `<label class="f">${rot}<select name="${k}"${req}><option value=""></option>${opts[k].map((o) => `<option value="${o.id}" ${v === o.id ? 'selected' : ''}>${esc(o[c])}</option>`).join('')}</select></label>`; }
+    if (tipo.startsWith('file:')) return `<label class="f">${rot}<input type="file" name="${k}" accept="image/*,application/pdf">${v ? `<span class="sub" style="display:block;margin-top:4px">Já anexado. <a href="#" data-ver="${esc(v)}" data-b="${tipo.slice(5)}">ver termo</a></span>` : ''}</label>`;
+    const ty = { num: 'number" step="any', date: 'date', datetime: 'datetime-local', email: 'email', tel: 'tel', color: 'color' }[tipo] || 'text';
+    const val = tipo === 'datetime' && v ? String(v).slice(0, 16) : v;
+    return `<label class="f">${rot}<input type="${ty}" name="${k}" value="${esc(val)}"${req}></label>`;
+  };
+  const voltar = `#/cadastros/${ent}`;
+  main.innerHTML = `<a class="voltar" href="${voltar}">‹ ${e.nome}</a><h1>${id ? 'Editar' : 'Novo'}</h1>${e.ajuda ? `<p class="sub">${e.ajuda}</p>` : ''}
+  <form class="card" id="fe">${e.campos.map(campo).join('')}<div class="acoes"><button class="btn ok">Salvar</button>${id && !e.novoSo ? '<button type="button" class="btn del" id="fx">Excluir</button>' : ''}</div></form>
+  ${id && e.links ? `<div class="acoes">${e.links(r).map(([h, l]) => `<a class="btn sec" href="${h}">${l}</a>`).join('')}</div>` : ''}`;
+  $('#fe').onclick = async (ev) => { const a = ev.target.closest('[data-ver]'); if (!a) return; ev.preventDefault(); try { const u = await q(sb.storage.from(a.dataset.b).createSignedUrl(a.dataset.ver, 300)); window.open(u.signedUrl, '_blank'); } catch (x) { falha(x); } };
+  $('#fe').onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target, o = {};
+    for (const [k, , tipo = 'text'] of e.campos) {
+      const el = f.elements[k];
+      if (tipo === SIM) o[k] = el.checked;
+      else if (tipo.startsWith('file:')) { if (el.files[0]) { const file = el.files[0], path = `${f.elements.crianca_id?.value || 'geral'}/${uuid()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`; try { await q(sb.storage.from(tipo.slice(5)).upload(path, file)); o[k] = path; } catch (x) { return falha(x); } } }
+      else if (tipo === 'num') o[k] = el.value === '' ? null : Number(el.value);
+      else if (tipo === 'datetime') o[k] = el.value ? new Date(el.value).toISOString() : null;
+      else o[k] = el.value.trim() === '' ? null : el.value.trim();
+    }
+    try {
+      if (id) { let p = sb.from(e.t).update(o); id.split('|').forEach((v, i) => { p = p.eq(pk[i], v); }); await q(p); }
+      else await q(sb.from(e.t).insert(o));
+      limpaCache(); toast('Salvo.'); location.hash = voltar;
+    } catch (x) { falha(x); }
+  };
+  if ($('#fx')) $('#fx').onclick = async () => {
+    if (!confirm('Excluir este registro? Não dá para desfazer.')) return;
+    try { let p = sb.from(e.t).delete(); id.split('|').forEach((v, i) => { p = p.eq(pk[i], v); }); await q(p); limpaCache(); toast('Excluído.'); location.hash = voltar; } catch (x) { falha(x); }
+  };
+}
+async function chamaFn(nome, body) {
+  const { data, error } = await sb.functions.invoke(nome, { body });
+  if (error) { let m = error.message; try { m = (await error.context.json()).erro || m; } catch (_) { /* */ } throw new Error(m); }
+  if (data && data.ok === false) throw new Error(data.erro);
+  return data;
+}
+async function telaEquipe(main) {
+  const ps = await q(sb.from('gotas_perfis').select('id,nome,email,papel,telefone,ativo,user_id').order('nome'));
+  const master = eh('master');
+  main.innerHTML = `<a class="voltar" href="#/cadastros">‹ Cadastros</a><h1>Equipe e acessos</h1><p class="sub">Quem entra no app e o que cada um pode fazer. Só o master cria acessos e troca senhas.</p>
+  <div class="lista">${ps.map((p) => `<div class="item" style="cursor:default" data-id="${p.id}"><div class="t"><b>${esc(p.nome)}</b><span>${esc(p.email)} · ${PAPEL[p.papel]}${p.ativo ? '' : ' · <span class="tag no">desativado</span>'}${p.user_id ? '' : ' · <span class="tag wa">ainda não entrou</span>'}</span></div>
+   ${master ? `<select data-papel style="padding:6px;border-radius:10px;border:1px solid var(--line)">${Object.entries(PAPEL).map(([k, v]) => `<option value="${k}" ${k === p.papel ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn sec peq" data-senha>Nova senha</button><button class="btn ${p.ativo ? 'del' : 'sec'} peq" data-at="${p.ativo ? 'desativar' : 'ativar'}">${p.ativo ? 'Desativar' : 'Ativar'}</button>` : ''}</div>`).join('')}</div>
+  ${master ? `<h2>Novo acesso</h2><form class="card" id="na"><div class="row"><label class="f">Nome<input name="nome" required></label><label class="f">E-mail<input name="email" type="email" required></label></div>
+  <div class="row"><label class="f">Papel<select name="papel">${Object.entries(PAPEL).filter(([k]) => !k.startsWith('doador')).map(([k, v]) => `<option value="${k}" ${k === 'professor' ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="f">WhatsApp<input name="telefone" type="tel"></label></div>
+  <label class="f">Senha provisória (mín. 8; passe para a pessoa e peça para trocar em Minha conta)<input name="senha" type="text" minlength="8" required autocomplete="off"></label>
+  <p class="sub"><b>Professor e voluntário:</b> presença, atividades, fotos e cardápio. <b>Moderador:</b> também aprova fotos e cuida dos cadastros. <b>Funcionário:</b> cadastros e financeiro. <b>Master:</b> tudo, inclusive acessos.</p>
+  <button class="btn ok">Criar acesso</button></form>` : ''}`;
+  if (!master) return;
+  $('#na').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; try { await chamaFn('gotas-admin', { acao: 'criar', nome: f.nome.value, email: f.email.value, papel: f.papel.value, telefone: f.telefone.value || null, senha: f.senha.value }); toast('Acesso criado. Passe o e-mail e a senha provisória para a pessoa.'); limpaCache(); rota(); } catch (x) { falha(x); } };
+  main.querySelector('.lista').onclick = async (ev) => {
+    const b = ev.target.closest('button'); if (!b) return; const id = b.closest('[data-id]').dataset.id;
+    try {
+      if ('senha' in b.dataset) { const s = prompt('Nova senha provisória (mínimo 8 caracteres):'); if (!s) return; await chamaFn('gotas-admin', { acao: 'senha', perfil_id: id, senha: s }); toast('Senha trocada.'); }
+      if (b.dataset.at) { if (!confirm(`${b.dataset.at === 'desativar' ? 'Desativar' : 'Ativar'} este acesso?`)) return; await chamaFn('gotas-admin', { acao: b.dataset.at, perfil_id: id }); toast('Feito.'); rota(); }
+    } catch (x) { falha(x); }
+  };
+  main.querySelector('.lista').onchange = async (ev) => { if (!('papel' in ev.target.dataset)) return; try { await q(sb.from('gotas_perfis').update({ papel: ev.target.value }).eq('id', ev.target.closest('[data-id]').dataset.id)); toast('Papel alterado.'); } catch (x) { falha(x); } };
+}
+
+// ---------- SITE (cadastros, conversas, acessos) ----------
+TELAS.site = async (main, [aba = 'cadastros']) => {
+  main.innerHTML = `<h1>Site</h1><p class="sub">O que chega pelo site: cadastros de voluntários e doadores, perguntas ao assistente e visitas.</p>
+  <div class="acoes" style="margin-bottom:14px">${[['cadastros', 'Cadastros'], ['conversas', 'Conversas do assistente'], ['visitas', 'Visitas']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/site/${k}">${l}</a>`).join('')}</div><div id="sv"></div>`;
+  const sv = $('#sv');
+  if (aba === 'cadastros') {
+    const cs = await q(sb.from('gotas_cadastros_site').select('*').order('criado_em', { ascending: false }).limit(200));
+    sv.innerHTML = `<div class="lista">${cs.map((c) => `<div class="item" style="cursor:default;flex-wrap:wrap" data-id="${c.id}"><div class="t"><b>${esc(c.nome)} <span class="tag ${c.status === 'novo' ? 'wa' : c.status === 'convertido' ? 'ok' : ''}">${c.status}</span></b>
+      <span>${c.tipo === 'doador' ? 'Quer doar' : 'Quer ser voluntário'} (${c.pessoa}) · ${esc(c.interesse || '')} · ${dataHora(c.criado_em)}<br>${esc(c.email)}${c.telefone ? ' · ' + esc(c.telefone) : ''}${c.mensagem ? '<br>“' + esc(c.mensagem) + '”' : ''}</span></div>
+      ${c.status === 'novo' ? `<div class="acoes"><button class="btn ok peq" data-conv>${c.tipo === 'doador' ? 'Cadastrar como doador' : 'Cadastrar como voluntário'}</button><button class="btn sec peq" data-desc>Descartar</button>${c.telefone ? `<a class="btn sec peq" target="_blank" href="https://wa.me/55${esc(String(c.telefone).replace(/\D/g, '').replace(/^55/, ''))}">WhatsApp</a>` : ''}</div>` : ''}</div>`).join('') || '<div class="vazio">Nenhum cadastro ainda.</div>'}</div>`;
+    sv.onclick = async (ev) => {
+      const b = ev.target.closest('button'); if (!b) return; const c = cs.find((x) => x.id === b.closest('[data-id]').dataset.id);
+      try {
+        if ('desc' in b.dataset) { await q(sb.from('gotas_cadastros_site').update({ status: 'descartado' }).eq('id', c.id)); return rota(); }
+        if (c.tipo === 'doador') {
+          const ap = /^Apadrinhar/.test(c.interesse || ''), em = /Empresa/.test(c.interesse || '') || c.pessoa === 'PJ';
+          const v = (c.interesse || '').match(/R\$\s*([\d.]+)/);
+          await q(sb.from('gotas_doadores').insert({ tipo: c.pessoa, nome: c.nome, email: c.email, telefone: c.telefone, plano: ap ? 'padrinho' : em ? 'empresa' : 'amigo', valor_mensal: v ? Number(v[1].replace('.', '')) : null, origem: 'site: ' + (c.interesse || ''), aceite_lgpd_em: c.criado_em }));
+          toast(ap ? 'Doador cadastrado. Agora crie o apadrinhamento com a criança escolhida.' : 'Doador cadastrado.');
+        } else {
+          await q(sb.from('gotas_voluntarios').insert({ tipo: c.pessoa, nome: c.nome, email: c.email, telefone: c.telefone, area: c.interesse, mensagem: c.mensagem, status: 'em_analise', origem: 'site' }));
+          toast('Voluntário cadastrado (em análise).');
+        }
+        await q(sb.from('gotas_cadastros_site').update({ status: 'convertido' }).eq('id', c.id)); limpaCache(); rota();
+      } catch (x) { falha(x); }
+    };
+  } else if (aba === 'conversas') {
+    const ms = await q(sb.from('gotas_chat_mensagens').select('vid,papel,conteudo,criado_em').order('criado_em', { ascending: false }).limit(400));
+    const conv = {}; ms.slice().reverse().forEach((m) => (conv[m.vid] ||= []).push(m));
+    const ks = Object.keys(conv).sort((a, b) => conv[b].at(-1).criado_em.localeCompare(conv[a].at(-1).criado_em));
+    sv.innerHTML = ks.map((k) => `<div class="card"><div class="sub" style="margin-bottom:8px">${dataHora(conv[k][0].criado_em)} · ${conv[k].filter((m) => m.papel === 'user').length} perguntas</div>${conv[k].map((m) => `<p style="margin:6px 0;${m.papel === 'user' ? 'font-weight:600' : 'color:var(--muted);font-size:14px'}">${m.papel === 'user' ? '🙋 ' : '🤖 '}${esc(m.conteudo)}</p>`).join('')}</div>`).join('') || '<div class="vazio">Ninguém conversou com o assistente ainda.</div>';
+  } else {
+    const desde = new Date(Date.now() - 30 * 864e5).toISOString();
+    const vs = await q(sb.from('gotas_visitas').select('visitante,criado_em,origem,aparelho,duracao_s,rolagem,secoes,cliques').gte('criado_em', desde).limit(5000));
+    const pessoas = new Set(vs.map((v) => v.visitante)).size, d7 = vs.filter((v) => Date.parse(v.criado_em) > Date.now() - 7 * 864e5).length;
+    const soma = (f) => vs.reduce((m, v) => { for (const [k, n] of Object.entries(v[f] || {})) m[k] = (m[k] || 0) + Number(n); return m; }, {});
+    const sec = soma('secoes'), cl = soma('cliques'), org = {};
+    vs.forEach((v) => { let o = 'direto'; try { if (v.origem) o = new URL(v.origem).hostname.replace(/^www\./, ''); } catch (_) { /* */ } org[o] = (org[o] || 0) + 1; });
+    const top = (m, fmt) => Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 8).map(([k, n]) => `<tr><td>${esc(k)}</td><td style="text-align:right">${fmt ? fmt(n) : n}</td></tr>`).join('') || '<tr><td colspan="2">—</td></tr>';
+    const NOMES_CL = { doe_agora: 'Doe agora', whatsapp: 'WhatsApp', cadastro: 'Cadastro enviado', apadrinhar: 'Quero apadrinhar (criança)', chat: 'Abriu o assistente', menu: 'Menu', email: 'E-mail' };
+    sv.innerHTML = `<div class="grid"><div class="kpi"><b>${vs.length}</b><span>visitas em 30 dias</span></div><div class="kpi"><b>${pessoas}</b><span>pessoas diferentes</span></div><div class="kpi"><b>${d7}</b><span>visitas em 7 dias</span></div>
+      <div class="kpi"><b>${vs.length ? Math.round(vs.reduce((s, v) => s + v.duracao_s, 0) / vs.length) : 0}s</b><span>tempo médio</span></div><div class="kpi"><b>${vs.length ? Math.round(100 * vs.filter((v) => v.aparelho === 'celular').length / vs.length) : 0}%</b><span>pelo celular</span></div></div>
+      <div class="row" style="align-items:flex-start;margin-top:14px"><div><h2>Seções mais vistas</h2><div class="rolar"><table class="t">${top(sec, (n) => Math.round(n / 1000) + ' s')}</table></div></div>
+      <div><h2>Cliques</h2><div class="rolar"><table class="t">${top(Object.fromEntries(Object.entries(cl).map(([k, v]) => [NOMES_CL[k] || k, v])))}</table></div></div><div><h2>De onde vieram</h2><div class="rolar"><table class="t">${top(org)}</table></div></div></div>`;
+  }
+};
+
+// ---------- FINANCEIRO ----------
+const MAPA = {
+  despesas: [['data', 'Data', 1, /data.*(pag|venc|compet)|^data$/i], ['valor', 'Valor', 1, /valor|total/i], ['descricao', 'Descrição', 0, /descri|hist/i], ['categoria', 'Categoria', 0, /categ/i], ['centro_custo', 'Centro de custo', 0, /centro/i], ['fornecedor', 'Fornecedor', 0, /fornec|cliente|contato|nome/i], ['id', 'Identificador (se houver)', 0, /^(id|c[oó]d|identif|n[uú]mero)/i]],
+  recebimentos: [['data_pagamento', 'Data do pagamento', 1, /data.*(pag|baixa|receb|cr[eé]d)|^data$/i], ['valor', 'Valor pago', 1, /valor.*(pago|receb)|valor|total/i], ['pagador_nome', 'Nome do pagador', 1, /cliente|pagador|sacado|nome|contato/i], ['pagador_documento', 'CPF/CNPJ', 0, /cpf|cnpj|documento/i], ['pagador_email', 'E-mail', 0, /e-?mail/i], ['descricao', 'Descrição', 0, /descri|hist/i], ['id', 'Nosso número / identificador', 0, /nosso|^(id|c[oó]d|identif|n[uú]mero)/i]],
+};
+const numBR = (v) => typeof v === 'number' ? v : Number(String(v ?? '').replace(/[R$\s]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
+function dataISO(v) {
+  if (v instanceof Date) return v.toISOString().slice(0, 10);
+  if (typeof v === 'number') return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0, 10);
+  const s = String(v ?? '').trim(); let m;
+  if ((m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/))) return `${m[3].length === 2 ? '20' + m[3] : m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
+  if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return m[0];
+  return null;
+}
+async function hash(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join(''); }
+TELAS.financeiro = async (main, [aba = 'importar']) => {
+  main.innerHTML = `<h1>Financeiro</h1><p class="sub">Despesas e pagamentos de boletos vêm do Conta Azul. Ligando despesas a salas e atividades, cada patrocinador vê para onde foi o dinheiro.</p>
+  <div class="acoes" style="margin-bottom:14px">${[['importar', 'Importar do Conta Azul'], ['recebimentos', 'Pagamentos recebidos'], ['despesas', 'Despesas'], ['resumo', 'Resumo do mês']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/financeiro/${k}">${l}</a>`).join('')}</div><div id="fv"></div>`;
+  const fv = $('#fv');
+  if (aba === 'importar') {
+    let linhas = [], cab = [];
+    fv.innerHTML = `<div class="card"><div class="row"><label class="f">O que é o arquivo<select id="it"><option value="recebimentos">Baixas de boletos (pagamentos recebidos)</option><option value="despesas">Despesas (contas pagas)</option></select></label>
+      <label class="f">Planilha exportada do Conta Azul (.xlsx, .xls ou .csv)<input type="file" id="ia" accept=".xlsx,.xls,.csv"></label></div>
+      <p class="sub">No Conta Azul: Financeiro → filtre o período → Exportar. Pode importar o mesmo arquivo de novo: linhas repetidas são ignoradas.</p><div id="im"></div></div>`;
+    const mapear = () => {
+      const tipo = $('#it').value;
+      $('#im').innerHTML = !cab.length ? '' : `<h2>Quais colunas são quais?</h2><div class="row">${MAPA[tipo].map(([k, l, ob, re]) => { const g = cab.findIndex((c) => re.test(c)); return `<label class="f">${l}${ob ? ' *' : ''}<select data-k="${k}"><option value="">—</option>${cab.map((c, i) => `<option value="${i}" ${i === g ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`; }).join('')}</div>
+        <div id="ip"></div><div class="acoes"><button class="btn ok" id="ii">Importar ${linhas.length} linhas</button></div>`;
+      const prev = () => { const m = Object.fromEntries([...$('#im').querySelectorAll('select')].map((s) => [s.dataset.k, s.value])); $('#ip').innerHTML = `<div class="rolar"><table class="t"><tr>${MAPA[tipo].map((c) => `<th>${c[1]}</th>`).join('')}</tr>${linhas.slice(0, 6).map((l) => `<tr>${MAPA[tipo].map(([k]) => { const v = m[k] !== '' ? l[m[k]] : ''; return `<td>${esc(/^data/.test(k) ? dataBR(dataISO(v)) : k === 'valor' ? brl(numBR(v)) : v instanceof Date ? dataBR(dataISO(v)) : v)}</td>`; }).join('')}</tr>`).join('')}</table></div>`; return m; };
+      $('#im').onchange = prev; prev();
+      $('#ii').onclick = async () => {
+        const m = prev(); const falta = MAPA[tipo].filter(([k, , ob]) => ob && m[k] === '').map((c) => c[1]);
+        if (falta.length) return toast('Escolha a coluna de: ' + falta.join(', '), true);
+        const out = [];
+        for (const l of linhas) {
+          const g = (k) => (m[k] === '' || m[k] === undefined ? null : l[m[k]]);
+          const valor = numBR(g('valor')), dt = dataISO(g(tipo === 'despesas' ? 'data' : 'data_pagamento'));
+          if (!dt || !isFinite(valor) || !valor) continue;
+          const o = Object.fromEntries(MAPA[tipo].filter(([k]) => !['id', 'valor', 'data', 'data_pagamento'].includes(k)).map(([k]) => [k, g(k) == null ? null : String(g(k)).trim()]));
+          o.valor = Math.abs(valor); o[tipo === 'despesas' ? 'data' : 'data_pagamento'] = dt;
+          o.chave = tipo.slice(0, 3) + ':' + (g('id') ? String(g('id')).trim() : await hash([dt, o.valor, o.descricao, o.fornecedor || o.pagador_nome].join('|')));
+          out.push(o);
+        }
+        if (!out.length) return toast('Não achei linhas com data e valor.', true);
+        try { const r = await q(sb.rpc('gotas_importar', { p_tipo: tipo, p_arquivo: $('#ia').files[0]?.name || '', p_linhas: out })); toast(`Importado: ${r.novas} novas, ${r.repetidas} repetidas${r.sem_doador ? `, ${r.sem_doador} sem doador identificado` : ''}.`); location.hash = '#/financeiro/' + tipo; } catch (x) { falha(x); }
+      };
+    };
+    $('#it').onchange = mapear;
+    $('#ia').onchange = async (ev) => {
+      const f = ev.target.files[0]; if (!f) return;
+      try {
+        const XLSX = await import('https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs');
+        let wb;
+        if (/\.(csv|txt)$/i.test(f.name)) { // CSV: texto puro (datas e números no formato brasileiro), acentos em UTF-8 ou Windows
+          const buf = await f.arrayBuffer(); let txt = new TextDecoder('utf-8').decode(buf);
+          if (txt.includes('�')) txt = new TextDecoder('windows-1252').decode(buf);
+          wb = XLSX.read(txt.replace(/^﻿/, ''), { type: 'string', raw: true, FS: (txt.split('\n').find((l) => l.includes(';')) ? ';' : ',') });
+        } else wb = XLSX.read(await f.arrayBuffer(), { cellDates: true });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
+        const h = rows.findIndex((r) => r.filter((c) => String(c).trim()).length >= 3);
+        cab = rows[h].map((c) => String(c).trim()); linhas = rows.slice(h + 1).filter((r) => r.some((c) => String(c).trim()));
+        mapear();
+      } catch (x) { falha(x); }
+    };
+  } else if (aba === 'recebimentos') {
+    const [rs, ds] = await Promise.all([q(sb.from('gotas_recebimentos').select('*').order('data_pagamento', { ascending: false }).limit(200)), lista('gotas_doadores', 'id,nome', 'nome')]);
+    fv.innerHTML = `<p class="sub">Pagamento sem doador? Escolha quem é: o nome do Conta Azul fica guardado no doador para os próximos.</p><div class="lista">${rs.map((r) => `<div class="item" style="cursor:default;flex-wrap:wrap" data-id="${r.id}"><div class="t"><b>${brl(r.valor)} · ${esc(r.pagador_nome || '')}</b><span>${dataBR(r.data_pagamento)} · ${esc(r.descricao || '')} · agradecimento: <span class="tag ${r.agradecimento_status === 'enviado' ? 'ok' : r.agradecimento_status === 'sem_doador' || r.agradecimento_status === 'erro' ? 'no' : 'wa'}">${{ pendente: 'a gerar', sem_doador: 'falta ligar ao doador', enviado: 'enviado', erro: 'erro', ignorado: 'não enviar' }[r.agradecimento_status] || r.agradecimento_status}</span></span></div>
+      <select data-doa style="max-width:240px;padding:8px;border-radius:10px;border:1px solid var(--line)"><option value="">${r.doador_id ? '' : '— escolher doador —'}</option>${ds.map((d) => `<option value="${d.id}" ${d.id === r.doador_id ? 'selected' : ''}>${esc(d.nome)}</option>`).join('')}</select></div>`).join('') || '<div class="vazio">Nenhum pagamento importado ainda.</div>'}</div>`;
+    fv.onchange = async (ev) => {
+      if (!('doa' in ev.target.dataset) || !ev.target.value) return; const r = rs.find((x) => x.id === ev.target.closest('[data-id]').dataset.id);
+      try { await q(sb.from('gotas_recebimentos').update({ doador_id: ev.target.value, agradecimento_status: r.agradecimento_status === 'enviado' ? 'enviado' : 'pendente' }).eq('id', r.id));
+        if (r.pagador_nome) await sb.from('gotas_doadores').update({ conta_azul_nome: r.pagador_nome }).eq('id', ev.target.value).is('conta_azul_nome', null);
+        toast('Doador ligado ao pagamento.'); } catch (x) { falha(x); }
+    };
+  } else if (aba === 'despesas') {
+    const [dsp, salas, ativs] = await Promise.all([q(sb.from('gotas_despesas').select('*').order('data', { ascending: false }).limit(300)), lista('gotas_salas', 'id,nome', 'nome'), lista('gotas_atividades', 'id,nome', 'nome')]);
+    const sel = (k, arr, v) => `<select data-k="${k}" style="padding:7px;border-radius:10px;border:1px solid var(--line);max-width:170px"><option value="">${k === 'sala_id' ? 'sala…' : 'atividade…'}</option>${arr.map((a) => `<option value="${a.id}" ${a.id === v ? 'selected' : ''}>${esc(a.nome)}</option>`).join('')}</select>`;
+    fv.innerHTML = `<p class="sub">Ligue a despesa a uma sala ou atividade quando ela for de um patrocínio (aparece no relatório da empresa).</p><div class="lista">${dsp.map((d) => `<div class="item" style="cursor:default;flex-wrap:wrap" data-id="${d.id}"><div class="t"><b>${brl(d.valor)} · ${esc(d.descricao || '')}</b><span>${dataBR(d.data)} · ${esc(d.categoria || 'sem categoria')}${d.fornecedor ? ' · ' + esc(d.fornecedor) : ''}</span></div>${sel('sala_id', salas, d.sala_id)}${sel('atividade_id', ativs, d.atividade_id)}</div>`).join('') || '<div class="vazio">Nenhuma despesa importada ainda.</div>'}</div>`;
+    fv.onchange = async (ev) => { const k = ev.target.dataset.k; if (!k) return; try { await q(sb.from('gotas_despesas').update({ [k]: ev.target.value || null }).eq('id', ev.target.closest('[data-id]').dataset.id)); toast('Salvo.'); } catch (x) { falha(x); } };
+  } else {
+    const ini = hoje().slice(0, 8) + '01';
+    const [dsp, rec] = await Promise.all([q(sb.from('gotas_despesas').select('valor,categoria').gte('data', ini)), q(sb.from('gotas_recebimentos').select('valor,doador_id').gte('data_pagamento', ini))]);
+    const cat = {}; dsp.forEach((d) => { cat[d.categoria || 'Outros'] = (cat[d.categoria || 'Outros'] || 0) + Number(d.valor); });
+    const tD = dsp.reduce((s, d) => s + Number(d.valor), 0), tR = rec.reduce((s, d) => s + Number(d.valor), 0);
+    fv.innerHTML = `<div class="grid"><div class="kpi"><b>${brl(tR)}</b><span>recebido no mês</span></div><div class="kpi"><b>${brl(tD)}</b><span>gasto no mês</span></div><div class="kpi ${tR - tD < 0 ? 'alerta' : ''}"><b>${brl(tR - tD)}</b><span>saldo do mês</span></div></div>
+      <h2>Gastos por categoria</h2><div class="card">${Object.entries(cat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(c)}</span><b>${brl(v)}</b></div><div style="height:8px;background:var(--paper);border-radius:4px"><div style="height:8px;width:${tD ? Math.round(100 * v / tD) : 0}%;background:var(--orange);border-radius:4px"></div></div></div>`).join('') || '<div class="vazio">Sem despesas neste mês.</div>'}</div>`;
+  }
+};
+
+// ---------- RELATÓRIOS ----------
+async function comUrls(r) { const fs = r?.fotos || []; if (fs.length) { const u = await q(sb.storage.from('gotas-fotos').createSignedUrls(fs.map((f) => f.path), 3600)); fs.forEach((f, i) => { f.url = u[i]?.signedUrl; }); } return r; }
+TELAS.relatorios = async (main, [aba = 'previa']) => {
+  main.innerHTML = `<h1>Relatórios</h1><p class="sub">Toda semana o padrinho recebe o que o afilhado fez e comeu; a empresa recebe o que aconteceu na atividade ou sala que apoia; e quem paga um boleto recebe um agradecimento com relatório.</p>
+  <div class="acoes" style="margin-bottom:14px">${[['previa', 'Ver relatório'], ['envios', 'Envios da semana']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/relatorios/${k}">${l}</a>`).join('')}</div><div id="rv"></div>`;
+  const rv = $('#rv');
+  if (aba === 'previa') {
+    const [kids, pats, ds] = await Promise.all([criancasAtivas(), q(sb.from('gotas_patrocinios').select('id,doador_id,descricao')), lista('gotas_doadores', 'id,nome', 'nome')]);
+    const fim = somaDias(hoje(), -1), ini = somaDias(fim, -6);
+    rv.innerHTML = `<div class="card"><div class="row"><label class="f">Tipo<select id="rt"><option value="crianca">Padrinho (uma criança)</option><option value="patrocinio">Empresa (patrocínio)</option><option value="geral">Geral (doador sem afilhado)</option></select></label>
+      <label class="f" id="rql">Criança<select id="rq"></select></label><label class="f">De<input type="date" id="ri" value="${ini}"></label><label class="f">Até<input type="date" id="rf" value="${fim}"></label></div>
+      <button class="btn" id="rg">Montar relatório</button></div><iframe class="prev" id="rp" title="Prévia do relatório"></iframe>`;
+    const opc = () => { const t = $('#rt').value; $('#rql').style.display = t === 'geral' ? 'none' : ''; $('#rql').firstChild.textContent = t === 'crianca' ? 'Criança' : 'Patrocínio';
+      $('#rq').innerHTML = t === 'crianca' ? kids.filter((k) => k.unidade === 'sede').map((k) => `<option value="${k.id}">${esc(k.nome)}</option>`).join('') : pats.map((p) => `<option value="${p.id}">${esc(ds.find((d) => d.id === p.doador_id)?.nome)} · ${esc(p.descricao || '')}</option>`).join(''); };
+    $('#rt').onchange = opc; opc();
+    $('#rg').onclick = async () => {
+      const t = $('#rt').value, a = { ini: $('#ri').value, fim: $('#rf').value };
+      try {
+        let html;
+        if (t === 'crianca') html = relatorioCrianca(await comUrls(await q(sb.rpc('gotas_relatorio_crianca', { c: $('#rq').value, ...a }))), { saudacao: 'Olá!' });
+        else if (t === 'patrocinio') html = relatorioPatrocinio(await comUrls(await q(sb.rpc('gotas_relatorio_patrocinio', { pid: $('#rq').value, ...a }))));
+        else html = relatorioGeral(await comUrls(await q(sb.rpc('gotas_relatorio_geral', a))));
+        $('#rp').srcdoc = html;
+      } catch (x) { falha(x); }
+    };
+    $('#rg').click();
+  } else {
+    const [es, ds] = await Promise.all([q(sb.from('gotas_envios').select('id,tipo,doador_id,assunto,status,erro,criado_em,enviado_em,periodo_ini,periodo_fim').order('criado_em', { ascending: false }).limit(100)), q(sb.from('gotas_doadores').select('id,nome,telefone,email'))]);
+    const TIPOS = { semanal_padrinho: 'Padrinho', semanal_patrocinio: 'Empresa', agradecimento: 'Agradecimento', geral: 'Geral' };
+    rv.innerHTML = `<div class="card"><b>Gerar agora</b><p class="sub" style="margin:4px 0 10px">Os relatórios ficam como <b>rascunho</b> para revisar; depois envie por e-mail ou WhatsApp. (O envio automático por e-mail liga quando o provedor de e-mail for configurado.)</p>
+      <div class="acoes"><button class="btn" id="gs">Relatórios da última semana</button><button class="btn lar" id="ga">Agradecimentos dos pagamentos</button></div></div>
+      <div class="lista">${es.map((e) => { const d = ds.find((x) => x.id === e.doador_id) || {}; return `<div class="item" style="cursor:default;flex-wrap:wrap" data-id="${e.id}" data-tel="${esc(d.telefone || '')}"><div class="t"><b>${esc(e.assunto || '')}</b><span>${TIPOS[e.tipo]} · ${esc(d.nome || '')} ${d.email ? '· ' + esc(d.email) : ''} · <span class="tag ${e.status === 'enviado' ? 'ok' : e.status === 'erro' ? 'no' : 'wa'}">${{ rascunho: 'rascunho (revisar)', enviado: 'enviado', erro: 'erro' }[e.status] || e.status}</span> ${dataHora(e.criado_em)}${e.erro ? '<br>' + esc(e.erro) : ''}</span></div>
+        <div class="acoes"><button class="btn sec peq" data-ver>Ver</button>${d.telefone ? '<button class="btn sec peq" data-wa>WhatsApp</button>' : ''}${e.status !== 'enviado' && d.email ? '<button class="btn peq" data-env>Enviar e-mail</button>' : ''}</div></div>`; }).join('') || '<div class="vazio">Nada gerado ainda.</div>'}</div><iframe class="prev" id="ep" style="display:none;margin-top:12px" title="Relatório"></iframe>`;
+    const gera = async (acao, b) => { b.disabled = true; try { const r = await chamaFn('gotas-relatorios', { acao }); const n = (r.envios || []).filter((x) => x.id).length, p = (r.envios || []).filter((x) => x.pulado).length; toast(`${n} relatório(s) gerado(s)${p ? `, ${p} pulado(s) por falta de autorização da família` : ''}.`); rota(); } catch (x) { falha(x); b.disabled = false; } };
+    $('#gs').onclick = (ev) => gera('semanal', ev.target); $('#ga').onclick = (ev) => gera('agradecimentos', ev.target);
+    rv.querySelector('.lista').onclick = async (ev) => {
+      const b = ev.target.closest('button'); if (!b) return; const it = b.closest('[data-id]'), id = it.dataset.id;
+      try {
+        if ('ver' in b.dataset) { const e = await q(sb.from('gotas_envios').select('html').eq('id', id).single()); $('#ep').style.display = ''; $('#ep').srcdoc = e.html; $('#ep').scrollIntoView({ behavior: 'smooth' }); }
+        if ('wa' in b.dataset) { const { link } = await chamaFn('gotas-relatorios', { acao: 'link', envio_id: id }); const tel = it.dataset.tel.replace(/\D/g, '').replace(/^55/, ''); const e = es.find((x) => x.id === id);
+          window.open(`https://wa.me/55${tel}?text=${encodeURIComponent(`Olá! ${e.assunto} 🌼\nVeja aqui: ${link}`)}`, '_blank'); }
+        if ('env' in b.dataset) { const r = await chamaFn('gotas-relatorios', { acao: 'enviar', envio_id: id }); const x = r.envios[0]; x.status === 'enviado' ? toast('E-mail enviado.') : toast(x.erro || 'Não enviado.', true); rota(); }
+      } catch (x) { falha(x); }
+    };
+  }
+};
+
+// ---------- MINHA CONTA ----------
+TELAS.conta = async (main) => {
+  main.innerHTML = `<h1>Minha conta</h1><p class="sub">${esc(EU.nome)} · ${esc(EU.email)} · ${PAPEL[EU.papel]}</p>
+  <form class="card" id="ts"><b>Trocar senha</b><label class="f" style="margin-top:10px">Nova senha (mín. 8)<input name="s" type="password" minlength="8" autocomplete="new-password" required></label><label class="f">Repita<input name="s2" type="password" minlength="8" autocomplete="new-password" required></label><button class="btn">Trocar senha</button></form>
+  <div class="card"><b>Instalar no celular</b><p class="sub" style="margin-top:6px">iPhone: no Safari, toque em Compartilhar → “Adicionar à Tela de Início”. Android: no Chrome, menu ⋮ → “Instalar app”.</p></div>`;
+  $('#ts').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; if (f.s.value !== f.s2.value) return toast('As senhas não conferem.', true); const { error } = await sb.auth.updateUser({ password: f.s.value }); if (error) return falha(error); f.reset(); toast('Senha trocada.'); };
+};
+
+iniciar();
