@@ -67,8 +67,26 @@ header{position:sticky;top:0;z-index:50;background:rgba(21,26,69,.94);backdrop-f
 .block h3 i{display:inline-block;width:.16em;height:.16em;border-radius:50%;background:var(--dot);margin:0 .06em .08em;vertical-align:middle}
 .block p{max-width:640px;margin:26px auto 0;font-size:17px;line-height:1.7;color:var(--muted)}
 .block .who{margin-top:16px;font-size:13px;font-weight:600;color:var(--teal)}
-.arc{margin:46px auto 0;width:min(720px,92%);aspect-ratio:2/1;border-radius:400px 400px 0 0;overflow:hidden;border:10px solid var(--dot);border-bottom:0}
-.arc img{width:100%;height:100%;object-fit:cover}
+/* semicírculo: foto recortada + anel colorido que gira com a rolagem (como no site GJ) */
+.arc{position:relative;margin:40px auto 0;width:min(600px,88vw);height:min(300px,44vw);overflow:hidden}
+.arc img{position:absolute;left:16px;top:16px;width:calc(100% - 32px);aspect-ratio:1;height:auto;object-fit:cover;object-position:50% 22%;border-radius:50%}
+.arc .ring{position:absolute;left:0;top:0;width:100%;aspect-ratio:1;box-sizing:border-box;border-radius:50%;border:11px solid;border-color:var(--dot) var(--orange) var(--pink) var(--blue);will-change:transform}
+/* rolagem "presa": um bloco por vez, igual ao site GJ */
+#dia-a-dia.wheel{position:relative}
+.wheel .stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.wheel .block{position:absolute;inset:0;min-height:0;padding:96px 0 0;align-items:flex-start;opacity:0;visibility:hidden;transition:opacity .7s,visibility .7s}
+.wheel .block.on{opacity:1;visibility:visible}
+.wheel .block .wrap{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.wheel .block .wrap.reveal{opacity:1;transform:none}
+.wheel .block .wrap>*{opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s}
+.wheel .block.on .wrap>*{opacity:1;transform:none}
+.wheel .block.on .wrap>*:nth-child(2){transition-delay:.08s}
+.wheel .block.on .wrap>*:nth-child(3){transition-delay:.16s}
+.wheel .block.on .wrap>*:nth-child(4){transition-delay:.24s}
+.wheel .block.on .wrap>*:nth-child(5){transition-delay:.32s}
+.wheel .block h3{font-size:clamp(44px,7vw,104px)}
+.wheel .block p{margin-top:18px}
+.wheel .arc{flex:none}
 
 /* impacto (escuro) */
 .dark{background:var(--navy2);color:#fff;padding:110px 0}
@@ -232,7 +250,7 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
         <div class="stat"><b>R$ 538</b><span>custo mensal de cada criança</span></div>
       </div>
     </div>
-    <div class="photo reveal" style="height:560px"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/apadrinhe-topo.jpg" alt="Criança no Gotas"></div>
+    <div class="photo reveal" style="height:560px"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/apadrinhe-topo.jpg" style="object-position:82% 50%" alt="Criança no Gotas"></div>
   </div>
 </section>
 
@@ -245,7 +263,7 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
     <div class="eyebrow">Dia a dia no Gotas · Acolhimento</div>
     <h3>acolhimento<i></i>floral</h3>
     <p>As crianças chegam, recebem uma refeição balanceada e participam de uma roda de conversa. Quem quiser toma o floral, a terapia que deu origem ao Gotas e segue presente todos os dias.</p>
-    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/somos-o-gotas-topo.jpg" alt="Roda de acolhimento"></div>
+    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/09/joinha-gotas-flor-amor-01.jpg" alt="Criança sorrindo no acolhimento"></div>
   </div></section>
   <section class="block" id="b2" style="--tint:#ffe9cc;--dot:var(--orange)"><div class="wrap reveal">
     <div class="eyebrow">Cultura brasileira · Corpo e música</div>
@@ -264,7 +282,7 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
     <div class="eyebrow">Inclusão digital · Mercado de trabalho</div>
     <h3>informática<i></i>futuro</h3>
     <p>Primeiros passos no computador, pesquisa, segurança na internet e iniciação ao mercado de trabalho para os maiores.</p>
-    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/atividades-topo.jpg" alt="Atividades em sala"></div>
+    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/07/crian%C3%A7a-padrinho-gotas-flor-amor-01.jpg" alt="Criança aprendendo com voluntário"></div>
   </div></section>
   <section class="block" id="b5" style="--tint:#d6f5e4;--dot:var(--green)"><div class="wrap reveal">
     <div class="eyebrow">Horta comunitária · Comida de verdade</div>
@@ -427,10 +445,21 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
 (function(){
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in')}})},{threshold:.15});
   document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
-  var dots=document.getElementById('dots'),links=dots.querySelectorAll('a'),area=document.getElementById('dia-a-dia');
-  var io2=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id)})}})},{threshold:.5});
-  area.querySelectorAll('.block').forEach(function(b){io2.observe(b)});
-  window.addEventListener('scroll',function(){var r=area.getBoundingClientRect();dots.classList.toggle('show',r.top<innerHeight*.5&&r.bottom>innerHeight*.5)});
+  /* dia a dia: blocos presos na tela, troca um por vez e o anel gira com a rolagem (igual ao site GJ) */
+  var dots=document.getElementById('dots'),links=[].slice.call(dots.querySelectorAll('a')),area=document.getElementById('dia-a-dia');
+  var bl=[].slice.call(area.querySelectorAll('.block')),n=bl.length,cur=-1,tk=0,wheel=false;
+  bl.forEach(function(b){var a=b.querySelector('.arc');if(a&&!a.querySelector('.ring')){var r=document.createElement('span');r.className='ring';a.appendChild(r)}});
+  var rings=[].slice.call(area.querySelectorAll('.ring'));
+  var st=document.createElement('div');st.className='stage';bl.forEach(function(b){st.appendChild(b)});area.appendChild(st);
+  function modo(){var w=innerWidth>=768&&innerHeight>=560;if(w===wheel)return;wheel=w;area.classList.toggle('wheel',w);area.style.height=w?(n*100)+'vh':'';cur=-1}
+  function marca(i){if(i===cur)return;cur=i;bl.forEach(function(b,k){b.classList.toggle('on',k===i)});links.forEach(function(a,k){a.classList.toggle('on',k===i)})}
+  function u(){tk=0;var r=area.getBoundingClientRect(),p,i;
+    if(wheel){p=Math.min(1,Math.max(0,-r.top/((area.offsetHeight-innerHeight)||1)));i=Math.min(n-1,Math.floor(p*n));rings.forEach(function(g){g.style.transform='rotate('+(p*n*72)+'deg)'})}
+    else{i=0;bl.forEach(function(b,k){if(b.getBoundingClientRect().top<innerHeight*.5)i=k});rings.forEach(function(g){var t=g.getBoundingClientRect().top;g.style.transform='rotate('+((innerHeight-t)*.25)+'deg)'})}
+    marca(i);dots.classList.toggle('show',r.top<innerHeight*.5&&r.bottom>innerHeight*.5)}
+  function q(){if(!tk)tk=requestAnimationFrame(u)}
+  links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();var top=area.getBoundingClientRect().top+scrollY,y=wheel?top+((i+.5)/n)*(area.offsetHeight-innerHeight):bl[i].getBoundingClientRect().top+scrollY-78;scrollTo({top:y,behavior:'smooth'})})});
+  addEventListener('scroll',q,{passive:true});addEventListener('resize',function(){modo();q()});modo();u();
   var ch=document.querySelectorAll('#amigo button');ch.forEach(function(b){b.onclick=function(){ch.forEach(function(x){x.classList.remove('on')});b.classList.add('on');document.getElementById('amigoP').innerHTML='R$ '+b.textContent+' <small>/ mês</small>'}});
   var tb=document.querySelectorAll('#tabs button');tb.forEach(function(b){b.onclick=function(){tb.forEach(function(x){x.classList.remove('on')});b.classList.add('on');var d=b.dataset.t==='d';document.getElementById('area').innerHTML=d?'<option>Quero apadrinhar uma criança</option><option>Amigo do Gotas: R$ 50/mês</option><option>Amigo do Gotas: R$ 100/mês</option><option>Amigo do Gotas: R$ 500/mês</option><option>Empresa Amiga: R$ 500 a R$ 5.000/mês</option>':'<option>Área de interesse: Nutrição</option><option>Informática</option><option>Fotografia</option><option>Psicologia</option><option>Reforço escolar</option><option>Reparos</option><option>Outra</option>'}});
   var secs=['quem-somos','dia-a-dia','impacto','como-ajudar','voluntariado','historias'],pl=document.querySelectorAll('.pills a');

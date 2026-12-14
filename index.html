@@ -242,7 +242,7 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
         <div class="stat"><b>R$ 538</b><span>custo mensal de cada criança</span></div>
       </div>
     </div>
-    <div class="photo reveal" style="height:560px"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/apadrinhe-topo.jpg" alt="Criança no Gotas"></div>
+    <div class="photo reveal" style="height:560px"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/apadrinhe-topo.jpg" style="object-position:82% 50%" alt="Criança no Gotas"></div>
   </div>
 </section>
 
@@ -255,7 +255,7 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
     <div class="eyebrow">Dia a dia no Gotas · Acolhimento</div>
     <h3>acolhimento<i></i>floral</h3>
     <p>As crianças chegam, recebem uma refeição balanceada e participam de uma roda de conversa. Quem quiser toma o floral, a terapia que deu origem ao Gotas e segue presente todos os dias.</p>
-    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/somos-o-gotas-topo.jpg" alt="Roda de acolhimento"></div>
+    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/09/joinha-gotas-flor-amor-01.jpg" alt="Criança sorrindo no acolhimento"></div>
   </div></section>
   <section class="block" id="b2" style="--tint:#ffe9cc;--dot:var(--orange)"><div class="wrap reveal">
     <div class="eyebrow">Cultura brasileira · Corpo e música</div>
@@ -274,7 +274,7 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
     <div class="eyebrow">Inclusão digital · Mercado de trabalho</div>
     <h3>informática<i></i>futuro</h3>
     <p>Primeiros passos no computador, pesquisa, segurança na internet e iniciação ao mercado de trabalho para os maiores.</p>
-    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/10/atividades-topo.jpg" alt="Atividades em sala"></div>
+    <div class="arc"><img src="https://gotasdeflor.org.br/wp-content/uploads/2019/07/crian%C3%A7a-padrinho-gotas-flor-amor-01.jpg" alt="Criança aprendendo com voluntário"></div>
   </div></section>
   <section class="block" id="b5" style="--tint:#d6f5e4;--dot:var(--green)"><div class="wrap reveal">
     <div class="eyebrow">Horta comunitária · Comida de verdade</div>
@@ -437,10 +437,21 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
 (function(){
   var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in')}})},{threshold:.15});
   document.querySelectorAll('.reveal').forEach(function(el){io.observe(el)});
-  var dots=document.getElementById('dots'),links=dots.querySelectorAll('a'),area=document.getElementById('dia-a-dia');
-  var io2=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){links.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+e.target.id)})}})},{threshold:.5});
-  area.querySelectorAll('.block').forEach(function(b){io2.observe(b)});
-  window.addEventListener('scroll',function(){var r=area.getBoundingClientRect();dots.classList.toggle('show',r.top<innerHeight*.5&&r.bottom>innerHeight*.5)});
+  /* dia a dia: blocos presos na tela, troca um por vez e o anel gira com a rolagem (igual ao site GJ) */
+  var dots=document.getElementById('dots'),links=[].slice.call(dots.querySelectorAll('a')),area=document.getElementById('dia-a-dia');
+  var bl=[].slice.call(area.querySelectorAll('.block')),n=bl.length,cur=-1,tk=0,wheel=false;
+  bl.forEach(function(b){var a=b.querySelector('.arc');if(a&&!a.querySelector('.ring')){var r=document.createElement('span');r.className='ring';a.appendChild(r)}});
+  var rings=[].slice.call(area.querySelectorAll('.ring'));
+  var st=document.createElement('div');st.className='stage';bl.forEach(function(b){st.appendChild(b)});area.appendChild(st);
+  function modo(){var w=innerWidth>=768&&innerHeight>=560;if(w===wheel)return;wheel=w;area.classList.toggle('wheel',w);area.style.height=w?(n*100)+'vh':'';cur=-1}
+  function marca(i){if(i===cur)return;cur=i;bl.forEach(function(b,k){b.classList.toggle('on',k===i)});links.forEach(function(a,k){a.classList.toggle('on',k===i)})}
+  function u(){tk=0;var r=area.getBoundingClientRect(),p,i;
+    if(wheel){p=Math.min(1,Math.max(0,-r.top/((area.offsetHeight-innerHeight)||1)));i=Math.min(n-1,Math.floor(p*n));rings.forEach(function(g){g.style.transform='rotate('+(p*n*72)+'deg)'})}
+    else{i=0;bl.forEach(function(b,k){if(b.getBoundingClientRect().top<innerHeight*.5)i=k});rings.forEach(function(g){var t=g.getBoundingClientRect().top;g.style.transform='rotate('+((innerHeight-t)*.25)+'deg)'})}
+    marca(i);dots.classList.toggle('show',r.top<innerHeight*.5&&r.bottom>innerHeight*.5)}
+  function q(){if(!tk)tk=requestAnimationFrame(u)}
+  links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();var top=area.getBoundingClientRect().top+scrollY,y=wheel?top+((i+.5)/n)*(area.offsetHeight-innerHeight):bl[i].getBoundingClientRect().top+scrollY-78;scrollTo({top:y,behavior:'smooth'})})});
+  addEventListener('scroll',q,{passive:true});addEventListener('resize',function(){modo();q()});modo();u();
   var ch=document.querySelectorAll('#amigo button');ch.forEach(function(b){b.onclick=function(){ch.forEach(function(x){x.classList.remove('on')});b.classList.add('on');document.getElementById('amigoP').innerHTML='R$ '+b.textContent+' <small>/ mês</small>'}});
   var tb=document.querySelectorAll('#tabs button');tb.forEach(function(b){b.onclick=function(){tb.forEach(function(x){x.classList.remove('on')});b.classList.add('on');var d=b.dataset.t==='d';document.getElementById('area').innerHTML=d?'<option>Quero apadrinhar uma criança</option><option>Amigo do Gotas: R$ 50/mês</option><option>Amigo do Gotas: R$ 100/mês</option><option>Amigo do Gotas: R$ 500/mês</option><option>Empresa Amiga: R$ 500 a R$ 5.000/mês</option>':'<option>Área de interesse: Nutrição</option><option>Informática</option><option>Fotografia</option><option>Psicologia</option><option>Reforço escolar</option><option>Reparos</option><option>Outra</option>'}});
   var secs=['quem-somos','dia-a-dia','impacto','como-ajudar','voluntariado','historias'],pl=document.querySelectorAll('.pills a');
@@ -603,6 +614,280 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
         ps.forEach(function(p){if(p.indexOf('data:')!==0)return;try{var o=JSON.parse(p.slice(5));if(o.t){txt+=o.t;fmt(a,txt);ms.scrollTop=ms.scrollHeight}if(o.erro)a.textContent=o.erro}catch(e){}});return lê()})})();
     }).catch(function(){a.textContent='Sem conexão. Tente de novo.'}).then(function(){if(txt)hist.push({role:'assistant',content:txt});ocup=false});
   }
+})();
+</script>
+
+<!-- Efeitos do site Gotas, iguais aos do site Guilherme Juliani:
+     1) semicírculo do topo com fotos em movimento que cresce até a tela cheia ao rolar
+     2) números que flutuam em ritmos diferentes ao rolar
+     3) "O caminho da sua doação": seção presa na tela, um passo por vez, linha que se preenche e cartão com foto
+     4) barras da transparência que crescem quando aparecem
+     5) "Momentos do Gotas": carrossel de cartões com filtros e arrastar (o álbum 3D entra ao lado, no bloco 4)
+     6) empresas apoiadoras girando em órbita em volta de um núcleo
+     7) vaga de voluntário em destaque quando passa pelo meio da tela -->
+<style>
+/* 1) topo */
+.hero-img{width:min(640px,90vw);max-width:none;height:420px;margin:70px auto 0;border-radius:320px 320px 0 0;background:#17304f;will-change:width,height,border-radius}
+.hero-img .kb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
+.hero-img .kb.on{opacity:1;animation:gkb 9s ease-out forwards}
+.hero-img .kb:nth-child(even).on{animation-name:gkb2}
+@keyframes gkb{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.18) translate(-2%,-2%)}}
+@keyframes gkb2{from{transform:scale(1.18) translate(2%,1%)}to{transform:scale(1.04) translate(0,0)}}
+.hero-img span{z-index:3;top:auto;bottom:28px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18)}
+@media(max-width:767px){.hero-img{height:300px;margin-top:50px}}
+/* 2) números */
+.stat{will-change:transform}
+/* 4) barras */
+.bar div span{transition:width 1.1s cubic-bezier(.2,.7,.2,1)}
+/* 7) vaga no centro */
+.need{transition:transform .45s,box-shadow .45s,border-color .45s}
+.need.nm-on{transform:scale(1.03);border-color:var(--teal);box-shadow:0 18px 40px rgba(31,143,140,.18)}
+
+/* 3) caminho da doação (seção presa) */
+.gs-soc{position:relative;height:320vh;background:var(--navy2);color:#fff}
+.gs-soc *{box-sizing:border-box}
+.gs-soc-pin{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center}
+.gs-soc-planet{position:absolute;left:-22vh;top:50%;width:104vh;height:104vh;transform:translateY(-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 62% 40%,#3a4398 0%,#23285f 42%,#151a45 70%);box-shadow:0 0 120px rgba(108,203,211,.22),inset -30px -20px 80px rgba(0,0,0,.35)}
+.gs-soc-planet:after{content:"";position:absolute;inset:-14px;border-radius:50%;border:2px solid rgba(108,203,211,.25)}
+.gs-soc-stars{position:absolute;inset:0 50% 0 0;pointer-events:none}
+.gs-soc-stars i{position:absolute;border-radius:50%;background:#d6f4f6}
+.gs-soc-cards{position:absolute;left:6vw;top:50%;width:min(26vw,340px);height:0;z-index:3}
+.gs-soc-card{position:absolute;left:0;top:0;width:100%;transform:translateY(-50%) scale(.9);opacity:0;transition:opacity .6s,transform .6s;background:#fff;border-radius:26px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 110px rgba(108,203,211,.25)}
+.gs-soc-card.on{opacity:1;transform:translateY(-50%) scale(1)}
+.gs-soc-card img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
+.gs-soc-card b{display:block;color:var(--navy);font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:12px 8px 4px}
+.gs-soc-wrap{position:relative;z-index:2;margin-left:auto;width:min(760px,56vw);padding-right:4vw}
+.gs-soc-wrap .eyebrow{color:var(--aqua)}
+.gs-soc-title{margin:12px 0 40px;font-size:clamp(26px,3.2vw,46px);font-weight:300;line-height:1.1;letter-spacing:-.02em}
+.gs-soc-title b{font-weight:600;color:var(--orange)}
+.gs-soc-list{position:relative}
+.gs-soc-line{position:absolute;width:2px;background:rgba(255,255,255,.2);overflow:hidden}
+.gs-soc-fill{width:100%;height:0;background:var(--aqua);transition:height .12s linear}
+.gs-soc-item{display:grid;grid-template-columns:170px 22px 1fr;column-gap:24px;align-items:start;margin-bottom:30px;opacity:.38;transition:opacity .5s;cursor:pointer}
+.gs-soc-item.on{opacity:1}
+.gs-soc-tag{text-align:center;text-transform:uppercase;letter-spacing:.08em;font-size:11px;font-weight:700;line-height:1.35;border:1px solid var(--aqua);border-radius:22px;padding:8px 12px;margin-top:2px}
+.gs-soc-sq{width:22px;height:22px;margin-top:4px;border-radius:6px;background:linear-gradient(var(--aqua),var(--orange));position:relative;z-index:1}
+.gs-soc-body h3{margin:0;font-size:clamp(20px,2.2vw,28px);font-weight:700;line-height:1.15;letter-spacing:-.01em}
+.gs-soc-more{max-height:0;opacity:0;overflow:hidden;transition:max-height .6s ease,opacity .5s}
+.gs-soc-item.on .gs-soc-more{max-height:240px;opacity:1}
+.gs-soc-body p{margin:12px 0 0;font-size:15.5px;line-height:1.6;color:rgba(255,255,255,.8);max-width:520px}
+@media(max-width:991px){.gs-soc-item{grid-template-columns:130px 22px 1fr;column-gap:16px}.gs-soc-wrap{width:62vw}}
+@media(max-width:767px){.gs-soc-pin{align-items:flex-start}.gs-soc-planet{left:-60vw;width:120vw;height:120vw;top:30%;opacity:.7}.gs-soc-cards{left:50%;top:96px;width:200px;transform:translateX(-50%)}.gs-soc-card{top:0;transform:scale(.9)}.gs-soc-card.on{transform:scale(1)}
+  .gs-soc-wrap{width:100%;padding:400px 20px 0}.gs-soc-title{font-size:22px;margin-bottom:16px}.gs-soc-item{display:none;grid-template-columns:1fr}.gs-soc-item.on{display:block}.gs-soc-sq{display:none}.gs-soc-tag{display:inline-block;margin:0 0 12px}.gs-soc-more{max-height:none;opacity:1}.gs-soc-line{display:none!important}}
+
+/* 5) momentos (carrossel) + álbum */
+.gs-med{background:#10143a;color:#fff;padding:110px 5vw 120px;overflow:hidden}
+.gs-med *{box-sizing:border-box}
+.gs-med-head{text-align:center;margin-bottom:46px}
+.gs-med-head .eyebrow{color:var(--aqua)}
+.gs-med-head h2{font-weight:300;font-size:clamp(30px,4vw,54px);letter-spacing:-.02em;margin-top:12px}
+.gs-med-head h2 b{font-weight:600;color:var(--orange)}
+.gs-med-grid{max-width:1320px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+.gs-sub{margin:0 0 18px;text-align:center;font-size:clamp(20px,2.2vw,28px);font-weight:700;color:rgba(255,255,255,.92)}
+.gs-car{--w:250px;position:relative;min-width:0}
+.gs-flt{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 26px}
+.gs-flt button{font:600 11px Montserrat,Arial,sans-serif;color:#c7cee0;background:transparent;border:1px solid rgba(255,255,255,.2);border-radius:99px;padding:8px 13px;cursor:pointer;transition:background .25s,color .25s}
+.gs-flt button:hover{border-color:var(--aqua)}
+.gs-flt button.on{background:#fff;color:var(--navy2);border-color:#fff}
+.gs-car-stage{position:relative;height:calc(var(--w)*1.32 + 30px);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab}
+.gs-card{position:absolute;left:50%;top:0;width:var(--w);height:calc(var(--w)*1.32);margin-left:calc(var(--w)/-2);border-radius:18px;overflow:hidden;background:#23285f;transition:transform .6s cubic-bezier(.2,.7,.2,1),opacity .5s,filter .5s;will-change:transform;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.gs-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;-webkit-user-drag:none}
+.gs-card-shade{position:absolute;inset:0;background:linear-gradient(rgba(16,20,58,0) 42%,rgba(16,20,58,.93))}
+.gs-card-tx{position:absolute;left:18px;right:18px;bottom:18px}
+.gs-bd{display:inline-block;margin-bottom:7px;font-size:9px;font-weight:800;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;border-radius:99px;background:rgba(255,255,255,.18)}
+.gs-card-tx h3{margin:0;font-size:19px;font-weight:800;line-height:1.15;text-transform:uppercase}
+.gs-card-tx p{margin:8px 0 0;font-size:13.5px;line-height:1.45;color:rgba(255,255,255,.86)}
+.gs-car-ctl{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px}
+.gs-car-ctl button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.06);color:#fff;font-size:18px;cursor:pointer}
+.gs-car-ctl button:hover{background:rgba(255,255,255,.16)}
+.gs-car-n{font-size:12px;font-weight:600;color:#c7cee0;min-width:52px;text-align:center}
+.gs-album{position:relative;min-width:0}
+.gs-book{position:relative;width:100%;aspect-ratio:4/3;max-height:520px;border-radius:22px;background:radial-gradient(circle at 50% 40%,rgba(108,203,211,.16),rgba(16,20,58,0) 70%);cursor:pointer}
+.gs-book-hint{text-align:center;font-size:12px;color:#c7cee0;margin-top:10px}
+@media(max-width:991px){.gs-med-grid{grid-template-columns:1fr;gap:70px}}
+@media(max-width:767px){.gs-med{padding:80px 16px 90px}.gs-car{--w:210px}}
+
+/* 6) órbita das empresas */
+.gs-orb{position:relative;padding:90px 24px;background:#0d1033;overflow:hidden}
+.gs-orb-stage{position:relative;width:100%;max-width:1312px;height:720px;margin:0 auto}
+.gs-orb-core{position:absolute;left:50%;top:50%;z-index:50;width:440px;height:440px;margin:-220px 0 0 -220px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 40%,rgba(108,203,211,.28),rgba(108,203,211,.06) 72%)}
+.gs-orb-core:before{content:"";position:absolute;width:62%;height:62%;border-radius:50%;background:linear-gradient(180deg,#1f8f8c 0%,#151a45 100%);box-shadow:0 0 80px rgba(108,203,211,.35)}
+.gs-orb-core-t{position:relative;max-width:54%;text-align:center;color:#fff;font-size:24px;line-height:1.15;font-weight:800;letter-spacing:-.01em;text-transform:uppercase}
+.gs-orb-item{position:absolute;left:50%;top:50%;width:190px;will-change:transform,opacity}
+.gs-orb-box{display:flex;align-items:center;justify-content:center;height:110px;padding:12px;border-radius:12px;background:rgba(255,255,255,.95);border:1px solid rgba(255,255,255,.22)}
+.gs-orb-box img{display:block;max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.gs-orb-cta{text-align:center;margin-top:10px}
+.gs-orb-cta a{display:inline-block;color:#fff;font-weight:700;font-size:13px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;border:1px solid rgba(255,255,255,.35);border-radius:99px;padding:12px 20px}
+.gs-orb-cta a:hover{background:#fff;color:var(--navy2)}
+@media(max-width:991px){.gs-orb{padding:60px 16px}.gs-orb-stage{height:580px}.gs-orb-core{width:320px;height:320px;margin:-160px 0 0 -160px}.gs-orb-core-t{font-size:18px}.gs-orb-item{width:140px}.gs-orb-box{height:80px}}
+@media(max-width:767px){.gs-orb{padding:30px 6px}.gs-orb-stage{height:500px}.gs-orb-core{width:170px;height:170px;margin:-85px 0 0 -85px}.gs-orb-core-t{font-size:11px}.gs-orb-item{width:90px}.gs-orb-box{height:50px;padding:6px;border-radius:7px}}
+@media(prefers-reduced-motion:reduce){.hero-img .kb.on{animation:none}}
+</style>
+<script>
+(function(){
+  var IMG='https://julianigui.github.io/gotas-de-flor/img/';
+  var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  var H=function(){return innerHeight}, W=function(){return document.documentElement.clientWidth};
+
+  /* 1) topo: fotos em movimento dentro do semicírculo */
+  var arch=document.querySelector('.hero-img');
+  if(arch){var first=arch.querySelector('img'),cap=arch.querySelector('span');
+    var fotos=[['joinha','Turminha do Gotas'],['capoeira-2','Roda de capoeira'],['padrinho','Aprendendo junto'],['yoga','Aula de yoga'],['horta-2','Mutirão na horta']];
+    if(first)first.remove();
+    var els=fotos.map(function(f,i){var im=document.createElement('img');im.className='kb'+(i?'':' on');im.alt=f[1];im.src=IMG+f[0]+'.jpg';if(i)im.loading='lazy';arch.insertBefore(im,cap||null);return im});
+    var k=0;setInterval(function(){if(document.hidden)return;els[k].classList.remove('on');k=(k+1)%els.length;void els[k].offsetWidth;els[k].classList.add('on');if(cap)cap.textContent=fotos[k][1]},6000);
+    if(cap)cap.textContent=fotos[0][1];
+  }
+
+  /* 3) caminho da sua doação */
+  var imp=document.getElementById('impacto');
+  var PASSOS=[
+    ['Você doa','Boleto mensal ou doação avulsa','Amigo do Gotas, padrinho, madrinha ou empresa amiga: a cobrança sai pelo Conta Azul e cada pagamento entra no sistema da ONG.','madrinha','Sua doação'],
+    ['A equipe registra','Presença, oficinas, fotos e refeições','Professores fazem a chamada, registram as atividades e o cardápio do dia pelo celular. Foto só sai com autorização da família, aprovada por um moderador.','capoeira-2','Dia a dia registrado'],
+    ['Cada real tem destino','Gastos ligados a cada sala e atividade','As despesas vêm do Conta Azul e são ligadas à sala ou à atividade. O resumo do mês mostra para onde foi cada real.','horta-2','Contas abertas'],
+    ['Você acompanha','Relatório toda semana, por e-mail e WhatsApp','O padrinho recebe a semana da sua criança; a empresa recebe o relatório da sala ou da atividade que apoia.','padrinho','Relatório semanal']];
+  var soc;
+  if(imp){soc=document.createElement('section');soc.className='gs-soc';soc.id='caminho';
+    soc.innerHTML='<div class="gs-soc-pin"><div class="gs-soc-planet"></div><div class="gs-soc-stars"></div><div class="gs-soc-cards">'+
+      PASSOS.map(function(p){return '<div class="gs-soc-card"><img src="'+IMG+p[3]+'.jpg" alt="" loading="lazy"><b>'+esc(p[4])+'</b></div>'}).join('')+
+      '</div><div class="gs-soc-wrap"><div class="eyebrow">Transparência, passo a passo</div><h2 class="gs-soc-title">O caminho da sua <b>doação</b></h2><div class="gs-soc-list"><div class="gs-soc-line"><div class="gs-soc-fill"></div></div>'+
+      PASSOS.map(function(p){return '<div class="gs-soc-item"><div class="gs-soc-tag">'+esc(p[0])+'</div><div class="gs-soc-sq"></div><div class="gs-soc-body"><h3>'+esc(p[1])+'</h3><div class="gs-soc-more"><p>'+esc(p[2])+'</p></div></div></div>'}).join('')+
+      '</div></div></div>';
+    imp.parentNode.insertBefore(soc,imp);
+    var stars=soc.querySelector('.gs-soc-stars'),seed=7,rnd=function(){seed=(seed*16807)%2147483647;return seed/2147483647};
+    for(var s=0;s<70;s++){var d=document.createElement('i'),z=rnd()<.2?3:2;d.style.left=(rnd()*100)+'%';d.style.top=(rnd()*100)+'%';d.style.opacity=(.25+rnd()*.6).toFixed(2);d.style.width=d.style.height=z+'px';stars.appendChild(d)}
+  }
+  var sItems=soc?[].slice.call(soc.querySelectorAll('.gs-soc-item')):[],sCards=soc?[].slice.call(soc.querySelectorAll('.gs-soc-card')):[],sList=soc&&soc.querySelector('.gs-soc-list'),sLine=soc&&soc.querySelector('.gs-soc-line'),sFill=soc&&soc.querySelector('.gs-soc-fill'),sCur=-1;
+  function sProg(){var r=soc.getBoundingClientRect();return Math.min(.999,Math.max(0,-r.top/((soc.offsetHeight-H())||1)))}
+  function sPos(){if(innerWidth<768||!sItems.length)return;var lr=sList.getBoundingClientRect(),qs=sItems.map(function(it){return it.querySelector('.gs-soc-sq').getBoundingClientRect()}),sq=qs.map(function(q){return q.top+q.height/2-lr.top}),n=sItems.length;
+    sLine.style.left=(qs[0].left-lr.left+qs[0].width/2-1)+'px';sLine.style.top=sq[0]+'px';sLine.style.height=(sq[n-1]-sq[0])+'px';
+    var f=sProg()*n,i=Math.min(n-1,Math.floor(f)),nx=i<n-1?sq[i+1]:sq[n-1],y=sq[i]+(f-i)*(nx-sq[i]);sFill.style.height=Math.max(0,Math.min(y,sq[n-1])-sq[0])+'px'}
+  var burst=0,looping=0;function sLoop(){sPos();if(Date.now()<burst)requestAnimationFrame(sLoop);else looping=0}
+  function sUpd(){if(!soc)return;var i=Math.min(sItems.length-1,Math.floor(sProg()*sItems.length));if(i!==sCur){sCur=i;sItems.forEach(function(it,k){it.classList.toggle('on',k===i)});sCards.forEach(function(c,k){c.classList.toggle('on',k===i)});burst=Date.now()+900;if(!looping){looping=1;sLoop()}}else sPos()}
+  sItems.forEach(function(it,k){it.addEventListener('click',function(){var top=soc.getBoundingClientRect().top+scrollY;scrollTo({top:top+((k+.5)/sItems.length)*(soc.offsetHeight-H()),behavior:'smooth'})})});
+
+  /* 4) barras crescem ao aparecer */
+  var bars=[].slice.call(document.querySelectorAll('#impacto .bar div span'));
+  bars.forEach(function(b){b.dataset.w=b.style.width;b.style.width='0'});
+  if(bars.length){var bio=new IntersectionObserver(function(e){if(e[0].isIntersecting){bio.disconnect();bars.forEach(function(b,i){setTimeout(function(){b.style.width=b.dataset.w},150+i*130)})}},{threshold:.3});bio.observe(bars[0].closest('.bars'))}
+
+  /* 5) momentos do Gotas: carrossel + espaço do álbum */
+  var hist=document.getElementById('historias');
+  var CARDS=[['joinha','Acolhimento','Acolhimento','Refeição, roda de conversa e muito carinho na chegada.'],['capoeira-1','Cultura','Capoeira','Golpes, roda e instrumentos da cultura brasileira.'],['pintura','Arte','Lápis de cor','Desenho e pintura para expressar sentimentos.'],['horta-1','Alimentação','Horta','Plantar, colher e saber de onde vem a comida.'],['yoga','Esporte','Yoga','Corpo, respiração e concentração.'],['artes','Arte','Oficina de artes','Criatividade e autoestima em cada trabalho.'],['capoeira-2','Cultura','Roda de capoeira','Ritmo, respeito e convivência.'],['esportes','Esporte','Jogos e esportes','Estratégia, time e diversão.'],['horta-2','Alimentação','Mutirão na horta','Família e voluntários cuidando juntos.'],['padrinho','Acolhimento','Aprendendo junto','Voluntários lado a lado com as crianças.']];
+  if(hist){var med=document.createElement('section');med.className='gs-med';med.id='momentos';
+    var cats=['Todos','Acolhimento','Cultura','Arte','Esporte','Alimentação'];
+    med.innerHTML='<div class="gs-med-head"><div class="eyebrow">Dia a dia em imagens</div><h2>Momentos do <b>Gotas</b></h2></div><div class="gs-med-grid"><div class="gs-car"><h3 class="gs-sub">Oficinas e atividades</h3><div class="gs-flt">'+cats.map(function(c,i){return '<button type="button"'+(i?'':' class="on"')+' data-c="'+c+'">'+c+'</button>'}).join('')+'</div><div class="gs-car-stage"></div><div class="gs-car-ctl"><button type="button" data-d="-1" aria-label="Anterior">‹</button><span class="gs-car-n"></span><button type="button" data-d="1" aria-label="Próximo">›</button></div></div>'+
+      '<div class="gs-album"><h3 class="gs-sub">Folheie o álbum do Gotas</h3><div class="gs-book" data-book="stage"></div><div class="gs-book-hint">Clique nas laterais ou use as setas para virar as páginas</div></div></div>';
+    hist.parentNode.insertBefore(med,hist);
+    var stage=med.querySelector('.gs-car-stage'),num=med.querySelector('.gs-car-n'),all=CARDS.map(function(c){var e=document.createElement('div');e.className='gs-card';e.innerHTML='<img src="'+IMG+c[0]+'.jpg" alt="" loading="lazy"><div class="gs-card-shade"></div><div class="gs-card-tx"><span class="gs-bd">'+esc(c[1])+'</span><h3>'+esc(c[2])+'</h3><p>'+esc(c[3])+'</p></div>';stage.appendChild(e);return {el:e,cat:c[1]}}),vis=all.slice(),cur=0;
+    function lay(){all.forEach(function(c){var i=vis.indexOf(c);if(i<0){c.el.style.opacity=0;c.el.style.pointerEvents='none';c.el.style.transform='translateX(0) scale(.6)';return}
+      var d=i-cur,a=Math.abs(d);c.el.style.pointerEvents=a?'none':'auto';c.el.style.zIndex=20-a;c.el.style.opacity=a>2?0:1-a*.22;c.el.style.filter=a?'brightness(.7)':'none';
+      c.el.style.transform='translateX('+(d*62)+'%) scale('+(1-Math.min(a,3)*.13)+') rotateY('+(-d*6)+'deg)'});num.textContent=vis.length?(cur+1)+' / '+vis.length:''}
+    function go(d){if(!vis.length)return;cur=(cur+d+vis.length)%vis.length;lay()}
+    med.querySelectorAll('.gs-car-ctl button').forEach(function(b){b.onclick=function(){go(+b.dataset.d)}});
+    med.querySelectorAll('.gs-flt button').forEach(function(b){b.onclick=function(){med.querySelectorAll('.gs-flt button').forEach(function(x){x.classList.toggle('on',x===b)});vis=all.filter(function(c){return b.dataset.c==='Todos'||c.cat===b.dataset.c});cur=0;lay()}});
+    var x0=null;stage.addEventListener('pointerdown',function(e){x0=e.clientX});addEventListener('pointerup',function(e){if(x0===null)return;var dx=e.clientX-x0;x0=null;if(Math.abs(dx)>40)go(dx<0?1:-1)});
+    lay();
+  }
+
+  /* 6) órbita das empresas apoiadoras */
+  var logos=document.querySelector('#historias .logos');
+  if(logos){var srcs=[].slice.call(logos.querySelectorAll('img')).map(function(i){return i.getAttribute('src')});
+    var orb=document.createElement('section');orb.className='gs-orb';orb.id='apoiadores';
+    orb.innerHTML='<div class="gs-orb-stage" data-orbit="stage"><div class="gs-orb-core"><div class="gs-orb-core-t">Empresas que cultivam amor com a gente</div></div>'+srcs.map(function(s){return '<div class="gs-orb-item" data-orbit="item"><div class="gs-orb-box"><img src="'+esc(s)+'" alt="Empresa apoiadora" loading="lazy"></div></div>'}).join('')+'</div><div class="gs-orb-cta"><a href="#voluntariado">Quero ser Empresa Amiga</a></div>';
+    hist.parentNode.insertBefore(orb,hist.nextSibling);logos.remove();
+    var st=orb.querySelector('[data-orbit="stage"]'),items=[].slice.call(st.querySelectorAll('[data-orbit="item"]')),n=items.length;
+    var C={dur:48,depth:.22,fade:.45,pad:.94},ang=90,ts=1,tt=1,rx=0,ry=0,run=false,last=0,red=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var flat=function(){return innerWidth<768?.95:.42};
+    var measure=function(){var w=st.offsetWidth,h=st.offsetHeight,iw=0,ih=0;items.forEach(function(e){iw=Math.max(iw,e.offsetWidth);ih=Math.max(ih,e.offsetHeight)});rx=Math.max(0,(w-iw)/2)*C.pad;ry=Math.min(rx*flat(),Math.max(0,(h-ih)/2)*C.pad)};
+    var render=function(){items.forEach(function(e,i){var a=(ang+360/n*i)*Math.PI/180,d=(Math.sin(a)+1)/2,s=1-C.depth+C.depth*d;e.style.transform='translate(-50%,-50%) translate('+(Math.cos(a)*rx)+'px,'+(Math.sin(a)*ry)+'px) scale('+s+')';e.style.opacity=C.fade+(1-C.fade)*d;e.style.zIndex=d<.5?Math.round(d*98):51+Math.round((d-.5)*98)})};
+    var tick=function(t){if(!run)return;var dt=Math.min(.1,(t-last)/1000);last=t;ts+=(tt-ts)*(1-Math.exp(-dt/(tt?.35:.2)));ang+=360/C.dur*ts*dt;render();requestAnimationFrame(tick)};
+    items.forEach(function(e){e.addEventListener('mouseenter',function(){tt=0});e.addEventListener('mouseleave',function(){tt=1})});
+    measure();render();new ResizeObserver(function(){measure();render()}).observe(st);
+    new IntersectionObserver(function(e){if(e[0].isIntersecting){if(!run&&!red){run=true;last=performance.now();requestAnimationFrame(tick)}}else run=false}).observe(st);
+  }
+
+  /* rolagem: topo que cresce, números flutuando, vaga no centro e caminho da doação */
+  var stats=[].slice.call(document.querySelectorAll('.stats .stat')),nmCur=null,tk=0;
+  function u(){tk=0;var h=H(),w=W(),r,p,i;
+    if(arch){r=arch.getBoundingClientRect();p=Math.max(0,Math.min(1,(h-r.top)/h));var mob=innerWidth<768,b0=Math.min(640,w*.9),h0=mob?300:420;
+      arch.style.width=(b0+(w-b0)*p)+'px';arch.style.height=(h0+(h-h0)*p)+'px';i=(1-p)*(b0/2)+'px';arch.style.borderRadius=i+' '+i+' 0 0'}
+    stats.forEach(function(s,k){r=s.parentNode.getBoundingClientRect();s.style.transform='translateY('+((r.top-h/2)*(k%2?-.14:.1))+'px)'});
+    var nd=document.querySelectorAll('#voluntariado .need'),best=null,m=1e9;[].forEach.call(nd,function(e){var q=e.getBoundingClientRect(),dd=Math.abs(q.top+q.height/2-h/2);if(dd<m){m=dd;best=e}});
+    if(best!==nmCur){if(nmCur)nmCur.classList.remove('nm-on');if(best&&m<h*.35)best.classList.add('nm-on');nmCur=best&&m<h*.35?best:null}
+    sUpd()}
+  function q(){if(!tk)tk=requestAnimationFrame(u)}
+  addEventListener('scroll',q,{passive:true});addEventListener('resize',q);u();
+})();
+</script>
+
+<!-- Álbum 3D do Gotas: o mesmo livro que vira as páginas do site Guilherme Juliani (GSAP + three.js), com fotos das oficinas.
+     As fotos ficam no GitHub Pages porque o site antigo não libera o uso delas em 3D (CORS). -->
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+(async()=>{
+const wait=()=>new Promise(r=>{const t=()=>document.querySelector('[data-book="stage"]')?r():setTimeout(t,120);t()});
+await wait();
+const stage=document.querySelector('[data-book="stage"]');if(!stage||!window.gsap)return;
+const IMG='https://julianigui.github.io/gotas-de-flor/img/',S=1024;
+/* capa e contracapa desenhadas na hora; fotos recortadas em quadrado */
+const pintaCapa=(t1,t2,t3)=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
+  const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,'#23285f');gr.addColorStop(1,'#151a45');g.fillStyle=gr;g.fillRect(0,0,S,S);
+  [['#6ccbd3',0],['#f39a2b',1],['#f78da7',2],['#3944ea',3],['#3fbf7f',4],['#fcb900',5]].forEach(([cor,i])=>{const a=-Math.PI/2+i*Math.PI/3;g.fillStyle=cor;g.beginPath();g.arc(S/2+Math.cos(a)*120,330+Math.sin(a)*120,62,0,7);g.fill()});
+  g.fillStyle='#fff';g.beginPath();g.arc(S/2,330,52,0,7);g.fill();
+  g.textAlign='center';g.fillStyle='#fff';g.font='300 92px Montserrat, Arial, sans-serif';g.fillText(t1,S/2,610);
+  g.font='700 92px Montserrat, Arial, sans-serif';g.fillStyle='#f39a2b';g.fillText(t2,S/2,715);
+  g.font='600 30px Montserrat, Arial, sans-serif';g.fillStyle='rgba(255,255,255,.75)';g.fillText(t3,S/2,830);return c};
+const foto=u=>new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),m=Math.min(i.naturalWidth,i.naturalHeight);
+  g.drawImage(i,(i.naturalWidth-m)/2,(i.naturalHeight-m)/2,m,m,0,0,S,S);r(c)};i.onerror=()=>r(null);i.src=IMG+u+'.jpg'});
+const nomes=['joinha','capoeira-1','pintura','horta-1','yoga','artes','capoeira-2','esportes','horta-2','padrinho','madrinha','apadrinhe'];
+const pags=[pintaCapa('Álbum do','Gotas','GOTAS DE FLOR COM AMOR · DESDE 1993'),...(await Promise.all(nomes.map(foto))).filter(Boolean),pintaCapa('Faça parte','desta história','APADRINHE · DOE · SEJA VOLUNTÁRIO')];
+if(pags.length%2)pags.splice(pags.length-1,0,pags[1]);
+gsap.set(stage,{position:'relative',overflow:'hidden'});
+const SEG=26,MAXB=.6,GAP=.004,PH=1.4,TX=.3,TY=.5,PW=PH;
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,.1,100),renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
+gsap.set(renderer.domElement,{display:'block',width:'100%',height:'100%'});
+scene.add(new THREE.AmbientLight(0xffffff,1.4));
+const k=new THREE.DirectionalLight(0xffffff,2.4);k.position.set(2.5,3,4);scene.add(k);
+const f=new THREE.DirectionalLight(0xffffff,.9);f.position.set(-3,1,2.5);scene.add(f);
+const rm=new THREE.DirectionalLight(0xffffff,.6);rm.position.set(0,2,-3);scene.add(rm);
+const root=new THREE.Group(),tilt=new THREE.Group(),shift=new THREE.Group();root.add(tilt);tilt.add(shift);scene.add(root);
+const aniso=renderer.capabilities.getMaxAnisotropy();
+const tex=c=>{if(!c)return null;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;return t};
+const geo=m=>{const g=new THREE.PlaneGeometry(PW,PH,SEG,1);g.translate(PW/2,0,0);if(m){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i))}return g};
+const mat=(map,side,bu)=>{const m=new THREE.MeshStandardMaterial({map,side,color:map?0xffffff:0xf3efe6,roughness:.82,metalness:0});
+m.onBeforeCompile=s=>{s.uniforms.uBend=bu;s.uniforms.uWidth={value:PW};
+s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uBend;uniform float uWidth;\nvec3 bendPoint(vec3 p){float t=clamp(p.x/uWidth,0.0,1.0);float a=uBend*t*t;float c=cos(a),s=sin(a);return vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);}')
+.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{float t=clamp(position.x/uWidth,0.0,1.0);float a=uBend*t*t;float c=cos(a),s=sin(a);objectNormal=normalize(vec3(objectNormal.x*c-objectNormal.z*s,objectNormal.y,objectNormal.x*s+objectNormal.z*c));}')
+.replace('#include <begin_vertex>','vec3 transformed=bendPoint(position);')};return m};
+const sheets=[];
+for(let i=0;i<pags.length;i+=2){const pivot=new THREE.Group(),bend={value:0};
+const fr=new THREE.Mesh(geo(false),mat(tex(pags[i]),THREE.FrontSide,bend)),bk=new THREE.Mesh(geo(true),mat(tex(pags[i+1]),THREE.BackSide,bend));
+fr.position.z=.0012;bk.position.z=-.0012;pivot.add(fr,bk);shift.add(pivot);sheets.push({pivot,bend,state:{p:0}})}
+const total=sheets.length,view={fov:34,padding:1.14},frame={width:PW};
+const fit=()=>{const vf=THREE.MathUtils.degToRad(view.fov),hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);const bh=(PH*view.padding)/2/Math.tan(vf/2),bw=(frame.width*view.padding)/2/Math.tan(hf/2);camera.fov=view.fov;camera.position.set(0,.12,Math.max(bh,bw));camera.lookAt(0,0,0);camera.updateProjectionMatrix()};
+const update=()=>{let fl=0;sheets.forEach((s,i)=>{const p=s.state.p;fl+=p;s.pivot.rotation.y=-Math.PI*p;s.pivot.position.z=gsap.utils.interpolate((total-i)*GAP,(i+1)*GAP,p);s.bend.value=MAXB*Math.sin(Math.PI*p)});shift.position.x=(PW/2)*((fl/total)*2-1)};
+let visivel=false;renderer.setAnimationLoop(()=>{if(!visivel)return;update();fit();renderer.render(scene,camera)});
+let cur=0;
+const flipTo=t=>{t=Math.round(gsap.utils.clamp(0,total,t));if(t===cur)return;const fw=t>cur,range=fw?sheets.slice(cur,t):sheets.slice(t,cur).reverse();range.forEach((s,i)=>gsap.to(s.state,{p:fw?1:0,duration:.9,delay:i*.14,ease:'power2.inOut',overwrite:true}));cur=t;sync();gsap.to(frame,{width:cur===0||cur===total?PW:PW*2,duration:.9,ease:'power2.inOut',overwrite:true})};
+const next=()=>flipTo(cur+1),prev=()=>flipTo(cur-1);
+const arrow=d=>{const b=document.createElement('button');b.type='button';b.setAttribute('data-book',d);b.setAttribute('aria-label',d==='next'?'Próxima página':'Página anterior');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="44%" height="44%" style="display:block"><path d="'+(d==='next'?'M9 5l7 7-7 7':'M15 5l-7 7 7 7')+'"/></svg>';stage.appendChild(b);
+gsap.set(b,{position:'absolute',top:'50%',yPercent:-50,[d==='next'?'right':'left']:16,width:52,height:52,display:'flex',alignItems:'center',justifyContent:'center',padding:0,margin:0,borderRadius:'50%',border:'1px solid rgba(0,0,0,.07)',background:'rgba(255,255,255,.75)',backdropFilter:'blur(8px)',boxShadow:'0 6px 20px rgba(0,0,0,.2)',color:'#151a45',cursor:'pointer',zIndex:2,autoAlpha:0,scale:.9});
+const st=gsap.quickTo(b,'scale',{duration:.35,ease:'power3.out'});b.addEventListener('pointerenter',()=>st(1.09));b.addEventListener('pointerleave',()=>st(1));b.addEventListener('pointerdown',()=>st(.93));b.addEventListener('pointerup',()=>st(1.09));
+b.addEventListener('click',e=>{e.stopPropagation();d==='next'?next():prev()});return b};
+const ar={prev:arrow('prev'),next:arrow('next')};let hint;
+const sync=()=>{if(hint)hint.kill();gsap.set([ar.prev,ar.next],{x:0});[[ar.prev,cur>0],[ar.next,cur<total]].forEach(([el,on])=>gsap.to(el,{autoAlpha:on?1:0,scale:on?1:.9,pointerEvents:on?'auto':'none',duration:.35,ease:'power2.out',overwrite:'auto'}))};
+stage.addEventListener('click',e=>{const r=stage.getBoundingClientRect();(e.clientX-r.left)/r.width>.5?next():prev()});
+const tY=gsap.quickTo(tilt.rotation,'y',{duration:1,ease:'power3.out'}),tX=gsap.quickTo(tilt.rotation,'x',{duration:1,ease:'power3.out'});
+addEventListener('pointermove',e=>{const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;tY((e.clientX/vw-.5)*TY);tX((e.clientY/vh-.5)*TX)});
+const resize=()=>{const m=innerWidth<768;view.fov=m?40:34;view.padding=m?1.3:1.14;[ar.prev,ar.next].forEach(a=>gsap.set(a,{width:m?42:52,height:m?42:52}));const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;fit()};
+new ResizeObserver(resize).observe(stage);resize();
+let entrou=false;const enter=()=>{entrou=true;gsap.timeline({defaults:{duration:1.2,ease:'power3.out'}}).from(root.rotation,{y:-.9,x:.35}).from(root.scale,{x:.82,y:.82,z:.82},0).from(renderer.domElement,{autoAlpha:0,duration:.6},0).add(sync,.55).add(()=>{hint=gsap.to(ar.next,{x:9,duration:.55,ease:'power2.inOut',repeat:3,yoyo:true})},1)};
+new IntersectionObserver(e=>{visivel=e[0].isIntersecting;if(visivel&&!entrou)enter()},{threshold:.2}).observe(stage);
 })();
 </script>
 
