@@ -1,0 +1,158 @@
+<!-- Componentes do site Gotas: vagas, apadrinhamento, cadastro, medição de acessos, aviso de cookies e assistente -->
+<style>
+.apad{margin-top:64px}
+.apad h3{font-size:clamp(24px,3vw,36px);font-weight:300;text-align:center;letter-spacing:-.01em}
+.apad h3 b{font-weight:600;color:var(--orange)}
+.apad .sub{text-align:center;color:var(--muted);font-size:14px;margin:10px auto 26px;max-width:620px;line-height:1.6}
+.kids{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.kid{background:#fff;border:1px solid #e7e9f3;border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.kid .nm{font-size:20px;font-weight:700;color:var(--navy)}
+.kid .ag{font-size:12px;font-weight:600;color:var(--teal);text-transform:uppercase;letter-spacing:.08em}
+.kid p{font-size:13.5px;color:var(--muted);line-height:1.5;flex:1}
+.kid .pd{font-size:11.5px;color:var(--muted)}
+.kid button{margin-top:6px;border:0;border-radius:99px;background:var(--orange);color:#fff;font:600 13px Montserrat,Arial,sans-serif;padding:10px 14px;cursor:pointer}
+.kid button:hover{filter:brightness(.95)}
+.escolha{display:none;grid-column:1/-1;background:#fff4e5;border-radius:12px;padding:10px 14px;font-size:13px;color:var(--ink)}
+.escolha a{color:var(--teal);font-weight:600;margin-left:6px;cursor:pointer}
+form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;font:500 14px Montserrat,Arial,sans-serif}
+.lgpd{grid-column:1/-1;display:flex;gap:10px;align-items:flex-start;font-size:12px;color:rgba(255,255,255,.72);line-height:1.5;text-align:left}
+.lgpd input{width:auto!important;margin-top:2px}
+.fmsg{grid-column:1/-1;font-size:14px;font-weight:600;padding:12px 14px;border-radius:12px;display:none}
+.fmsg.ok{display:block;background:#e3f6ec;color:#1d7a4c}.fmsg.er{display:block;background:#fde8ea;color:#a3283a}
+#gcookie{position:fixed;left:18px;bottom:18px;z-index:60;max-width:380px;background:#fff;border-radius:18px;box-shadow:0 14px 40px rgba(21,26,69,.22);padding:18px 18px 16px;font:13px/1.55 Montserrat,Arial,sans-serif;color:var(--ink);display:none}
+#gcookie b{display:block;font-size:14px;margin-bottom:4px}
+#gcookie .bt{display:flex;gap:8px;margin-top:12px}
+#gcookie button{flex:1;border-radius:99px;padding:9px 10px;font:600 12.5px Montserrat,Arial,sans-serif;cursor:pointer;border:1px solid var(--navy);background:#fff;color:var(--navy)}
+#gcookie button.p{background:var(--navy);color:#fff}
+#gchatb{position:fixed;right:20px;bottom:20px;z-index:61;border:0;border-radius:99px;background:var(--teal);color:#fff;font:600 14px Montserrat,Arial,sans-serif;padding:13px 18px;box-shadow:0 10px 28px rgba(31,143,140,.4);cursor:pointer;display:flex;gap:8px;align-items:center}
+#gchat{position:fixed;right:20px;bottom:84px;z-index:61;width:min(380px,calc(100vw - 40px));height:min(540px,calc(100vh - 120px));background:#fff;border-radius:22px;box-shadow:0 20px 60px rgba(21,26,69,.3);display:none;flex-direction:column;overflow:hidden;font-family:Montserrat,Arial,sans-serif}
+#gchat.on{display:flex}
+#gchat .hd{background:var(--navy);color:#fff;padding:16px 18px;display:flex;justify-content:space-between;align-items:center}
+#gchat .hd b{font-size:15px}#gchat .hd small{display:block;font-size:11px;opacity:.7;font-weight:400}
+#gchat .hd button{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;line-height:1}
+#gchat .ms{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:10px;background:var(--paper)}
+#gchat .m{max-width:85%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.5;white-space:pre-wrap;word-wrap:break-word}
+#gchat .m.u{align-self:flex-end;background:var(--teal);color:#fff;border-bottom-right-radius:4px}
+#gchat .m.a{align-self:flex-start;background:#fff;color:var(--ink);border:1px solid #e7e9f3;border-bottom-left-radius:4px}
+#gchat .sg{display:flex;flex-wrap:wrap;gap:6px}
+#gchat .sg button{border:1px solid var(--teal);background:#fff;color:var(--teal);border-radius:99px;padding:6px 11px;font:500 12px Montserrat,Arial,sans-serif;cursor:pointer}
+#gchat form{display:flex;gap:8px;padding:12px;border-top:1px solid #eceef5;background:#fff}
+#gchat input{width:auto;color:var(--ink);background:#fff;flex:1;border:1px solid #dfe2ee;border-radius:99px;padding:10px 14px;font:13.5px Montserrat,Arial,sans-serif;outline:none}
+#gchat form button{grid-column:auto;border:0;border-radius:99px;background:var(--orange);color:#fff;font:600 13px Montserrat,Arial,sans-serif;letter-spacing:0;text-transform:none;padding:0 16px;cursor:pointer}
+#gchat .ft{font-size:10.5px;color:var(--muted);text-align:center;padding:0 12px 10px;background:#fff}
+@media(max-width:600px){#gchatb span{display:none}#gcookie{right:18px;max-width:none}}
+</style>
+
+<div id="gcookie" role="dialog" aria-label="Privacidade">
+  <b>Sua privacidade</b>
+  Usamos uma medição própria e anônima de acessos (sem guardar seu IP) para melhorar o site. Com sua permissão, também usamos o Google Analytics.
+  <div class="bt"><button type="button" data-c="ess">Só o essencial</button><button type="button" class="p" data-c="all">Aceitar</button></div>
+</div>
+<button id="gchatb" type="button" aria-label="Abrir assistente">💬 <span>Tire suas dúvidas</span></button>
+<div id="gchat" aria-live="polite">
+  <div class="hd"><div><b>Assistente do Gotas</b><small>uma IA que responde sobre a ONG</small></div><button type="button" aria-label="Fechar">×</button></div>
+  <div class="ms"><div class="m a">Oi! 🌼 Posso explicar como apadrinhar, doar ou ser voluntário no Gotas. O que você quer saber?</div>
+    <div class="sg"><button type="button">Como funciona o apadrinhamento?</button><button type="button">Quais as vagas de voluntário?</button><button type="button">Minha empresa pode ajudar?</button></div></div>
+  <form><input maxlength="800" placeholder="Escreva sua pergunta…" aria-label="Pergunta"><button>Enviar</button></form>
+  <div class="ft">Respostas automáticas. Para falar com a equipe: WhatsApp (11) 98879-2324.</div>
+</div>
+
+<script>
+(function(){
+  var SB='https://kszksajtuyvdvncdhevm.supabase.co', KEY='sb_publishable_L2dl9F-u1pj7dAaz2ctelQ_nPJDM3Pr', GA4='';
+  var H={'apikey':KEY,'Content-Type':'application/json'};
+  var rpc=function(fn,body,keep){return fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:H,body:JSON.stringify(body||{}),keepalive:!!keep})};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  var uid=function(){return (crypto.randomUUID&&crypto.randomUUID())||'xxxxxxxx-xxxx-4xxx-8xxx-xxxxxxxxxxxx'.replace(/x/g,function(){return(Math.random()*16|0).toString(16)})};
+  var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+  var vis=ls('gotas_vid');if(!vis){vis=uid();ls('gotas_vid',vis)}
+  var cl={};var clique=function(k){cl[k]=(cl[k]||0)+1};
+  document.querySelectorAll('#como-ajudar .plan a.go').forEach(function(a){if(/apadrinhar/i.test(a.textContent))a.setAttribute('href','#apadrinhe')});
+
+  /* vagas abertas, direto do sistema */
+  var needs=document.querySelector('#voluntariado .needs');
+  if(needs){fetch(SB+'/rest/v1/gotas_vagas?select=titulo,descricao,emoji,urgente&aberta=eq.true&order=ordem',{headers:H}).then(function(r){return r.ok?r.json():null}).then(function(v){
+    if(!v||!v.length)return;
+    needs.innerHTML=v.map(function(x){return '<div class="need reveal in"><span class="em">'+esc(x.emoji||'🤝')+'</span><div><b>'+esc(x.titulo)+'</b><span>'+esc(x.descricao)+'</span><span class="urg'+(x.urgente?'':' ok')+'">'+(x.urgente?'Urgente':'Aberta')+'</span></div></div>'}).join('');
+    var nota=needs.nextElementSibling;if(nota&&/exemplo/i.test(nota.textContent))nota.remove();
+    var ar=document.getElementById('area');if(ar&&!document.querySelector('#tabs button[data-t="d"].on'))ar.innerHTML=v.map(function(x){return '<option>'+esc(x.titulo)+'</option>'}).join('')+'<option>Outra</option>';
+    window.__gotasVagas=v;
+  }).catch(function(){})}
+
+  /* crianças esperando padrinho (só 1º nome, idade e interesses) */
+  var form=document.querySelector('#voluntariado form'), plans=document.querySelector('#como-ajudar .plans'), escolhida=null;
+  if(plans){var box=document.createElement('div');box.className='apad';box.id='apadrinhe';
+    box.innerHTML='<h3>Crianças esperando um <b>padrinho</b></h3><p class="sub">Para proteger as crianças, mostramos só o primeiro nome, a idade e o que elas gostam. Fotos chegam pelo relatório semanal, com autorização da família.</p><div class="kids"></div>';
+    plans.parentNode.insertBefore(box,plans.nextSibling);
+    rpc('gotas_site_apadrinhar').then(function(r){return r.ok?r.json():[]}).then(function(k){
+      if(!k||!k.length){box.remove();return}
+      box.querySelector('.kids').innerHTML=k.slice(0,12).map(function(c){return '<div class="kid"><span class="ag">'+esc(c.idade)+' anos</span><span class="nm">'+esc(c.primeiro_nome)+'</span><p>'+esc(c.interesses||'')+'</p><span class="pd">'+(c.padrinhos?c.padrinhos+' padrinho'+(c.padrinhos>1?'s':'')+' até agora':'Ainda sem padrinho')+'</span><button type="button" data-r="'+esc(c.ref)+'" data-n="'+esc(c.primeiro_nome)+'" data-i="'+esc(c.idade)+'">Quero apadrinhar</button></div>'}).join('');
+      box.querySelectorAll('.kid button').forEach(function(b){b.onclick=function(){escolhida={ref:b.dataset.r,nome:b.dataset.n,idade:b.dataset.i};clique('apadrinhar');var t=document.querySelector('#tabs button[data-t="d"]');if(t)t.click();marca();document.getElementById('voluntariado').querySelector('.signup').scrollIntoView({behavior:'smooth',block:'center'})}});
+    }).catch(function(){box.remove()});
+  }
+  function marca(){if(!form)return;var e=form.querySelector('.escolha');if(!e)return;
+    if(escolhida){e.style.display='block';e.innerHTML='Você escolheu apadrinhar <b>'+esc(escolhida.nome)+'</b>, '+esc(escolhida.idade)+' anos.<a>trocar</a>';e.querySelector('a').onclick=function(){escolhida=null;marca();document.getElementById('apadrinhe').scrollIntoView({behavior:'smooth'})};
+      var ar=document.getElementById('area');if(ar)ar.selectedIndex=0}
+    else e.style.display='none'}
+
+  /* cadastro do site -> sistema */
+  if(form){
+    form.removeAttribute('onsubmit');form.onsubmit=null;
+    var ins=form.querySelectorAll('input');if(ins[0])ins[0].name='nome';if(ins[1])ins[1].name='email';if(ins[2])ins[2].name='telefone';
+    ins.forEach(function(i){if(i.name!=='telefone')i.required=true});
+    var bt=form.querySelector('button:last-of-type');
+    var esc1=document.createElement('div');esc1.className='escolha';form.insertBefore(esc1,form.firstChild);
+    var msg=document.createElement('textarea');msg.name='mensagem';msg.className='full';msg.rows=2;msg.maxLength=1000;msg.placeholder='Quer contar algo? (opcional)';msg.style.cssText='resize:vertical';form.insertBefore(msg,bt);
+    var lg=document.createElement('label');lg.className='lgpd';lg.innerHTML='<input type="checkbox" required> <span>Autorizo o Gotas de Flor com Amor a usar estes dados para entrar em contato sobre voluntariado e doações, conforme a LGPD. Posso pedir a exclusão a qualquer momento.</span>';form.insertBefore(lg,bt);
+    var out=document.createElement('div');out.className='fmsg';form.appendChild(out);
+    document.querySelectorAll('#tabs button').forEach(function(b){b.addEventListener('click',function(){setTimeout(function(){if(b.dataset.t!=='d'){escolhida=null;if(window.__gotasVagas){document.getElementById('area').innerHTML=window.__gotasVagas.map(function(x){return '<option>'+esc(x.titulo)+'</option>'}).join('')+'<option>Outra</option>'}}marca()},0)})});
+    form.addEventListener('submit',function(ev){ev.preventDefault();
+      var doar=!!document.querySelector('#tabs button[data-t="d"].on'), pj=/PJ|Empresa/.test(document.getElementById('sel').value);
+      var p={tipo:doar?'doador':'voluntario',pessoa:pj?'PJ':'PF',nome:ins[0].value,email:ins[1].value,telefone:ins[2]?ins[2].value:'',
+        interesse:(escolhida?'Apadrinhar '+escolhida.nome+' ('+escolhida.idade+' anos) ref '+escolhida.ref:document.getElementById('area').value),mensagem:msg.value};
+      bt.disabled=true;bt.textContent='Enviando…';out.className='fmsg';
+      rpc('gotas_cadastro_site',{p:p}).then(function(r){return r.json()}).then(function(j){
+        if(j&&j.ok){out.className='fmsg ok';out.textContent='Obrigado, '+p.nome.split(' ')[0]+'! Recebemos seu cadastro e a equipe do Gotas vai falar com você em breve. 🌼';form.reset();escolhida=null;marca();clique('cadastro')}
+        else{out.className='fmsg er';out.textContent=(j&&j.erro)||'Não deu certo. Tente de novo ou fale pelo WhatsApp.'}
+      }).catch(function(){out.className='fmsg er';out.textContent='Sem conexão. Tente de novo ou fale pelo WhatsApp.'}).then(function(){bt.disabled=false;bt.textContent='Enviar cadastro'});
+    });
+  }
+
+  /* medição própria de acessos (anônima) */
+  var pv=uid(), t0=Date.now(), rol=0, secMs={}, cur=null, tc=Date.now(), q=new URLSearchParams(location.search);
+  var ses=sessionStorage.getItem('gotas_ses');if(!ses){ses=uid();sessionStorage.setItem('gotas_ses',ses)}
+  var ua=navigator.userAgent, nav=/Edg\//.test(ua)?'Edge':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':/Firefox\//.test(ua)?'Firefox':'Outro';
+  var secs=[].slice.call(document.querySelectorAll('section[id],footer[id]'));
+  function conta(){var now=Date.now();if(cur)secMs[cur]=(secMs[cur]||0)+(now-tc);tc=now;var y=innerHeight*.4,n=null;secs.forEach(function(s){var r=s.getBoundingClientRect();if(r.top<=y&&r.bottom>y)n=s.id});cur=n}
+  addEventListener('scroll',function(){var h=document.documentElement;rol=Math.max(rol,Math.round((h.scrollTop+innerHeight)/h.scrollHeight*100));conta()},{passive:true});
+  function envia(keep){conta();rpc('gotas_track',{p:{id:pv,visitante:vis,sessao:ses,caminho:location.pathname,origem:document.referrer,utm_source:q.get('utm_source'),utm_medium:q.get('utm_medium'),utm_campaign:q.get('utm_campaign'),
+    aparelho:/Mobi|Android/i.test(ua)?'celular':'computador',navegador:nav,idioma:navigator.language,duracao_s:Math.round((Date.now()-t0)/1000),rolagem:rol,secoes:secMs,cliques:cl}},keep).catch(function(){})}
+  document.addEventListener('click',function(e){var a=e.target.closest('a');if(!a)return;var h=a.getAttribute('href')||'';if(/wa\.me/.test(h))clique('whatsapp');else if(/^#/.test(h))clique(/como-ajudar/.test(h)&&/doe/i.test(a.textContent)?'doe_agora':'menu');else if(/^mailto/.test(h))clique('email')});
+  setTimeout(function(){envia()},3000);setInterval(function(){if(!document.hidden)envia()},20000);
+  addEventListener('visibilitychange',function(){if(document.hidden)envia(true)});
+
+  /* aviso de cookies + GA4 só com permissão */
+  var ck=document.getElementById('gcookie'), cv=ls('gotas_consent');
+  function ga(){if(!GA4||window.gtag)return;var s=document.createElement('script');s.async=1;s.src='https://www.googletagmanager.com/gtag/js?id='+GA4;document.head.appendChild(s);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag('js',new Date());gtag('config',GA4,{anonymize_ip:true})}
+  if(!cv)ck.style.display='block';else if(cv==='all')ga();
+  ck.querySelectorAll('button').forEach(function(b){b.onclick=function(){ls('gotas_consent',b.dataset.c);ck.style.display='none';if(b.dataset.c==='all')ga()}});
+
+  /* assistente */
+  var cb=document.getElementById('gchatb'), cw=document.getElementById('gchat'), ms=cw.querySelector('.ms'), cf=cw.querySelector('form'), ci=cf.querySelector('input'), hist=[], ocup=false;
+  cb.onclick=function(){cw.classList.toggle('on');if(cw.classList.contains('on')){clique('chat');ci.focus()}};
+  cw.querySelector('.hd button').onclick=function(){cw.classList.remove('on')};
+  cw.querySelectorAll('.sg button').forEach(function(b){b.onclick=function(){pergunta(b.textContent)}});
+  cf.onsubmit=function(e){e.preventDefault();pergunta(ci.value)};
+  function bolha(c,t){var d=document.createElement('div');d.className='m '+c;d.textContent=t;ms.appendChild(d);ms.scrollTop=ms.scrollHeight;return d}
+  function fmt(el,t){el.innerHTML=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>')}
+  function pergunta(t){t=(t||'').trim();if(!t||ocup)return;ocup=true;ci.value='';var sg=ms.querySelector('.sg');if(sg)sg.remove();
+    bolha('u',t);hist.push({role:'user',content:t});var a=bolha('a','…'),txt='';
+    fetch(SB+'/functions/v1/gotas-site-chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({vid:vis,teste:/[?&]teste=1/.test(location.search),mensagens:hist.slice(-10)})}).then(function(r){
+      if(!r.ok||!/event-stream/.test(r.headers.get('content-type')||''))return r.json().then(function(j){a.textContent=(j&&j.erro)||'Não consegui responder agora.'});
+      var rd=r.body.getReader(),dec=new TextDecoder(),buf='';
+      return (function lê(){return rd.read().then(function(x){if(x.done)return;buf+=dec.decode(x.value,{stream:true});var ps=buf.split('\n\n');buf=ps.pop();
+        ps.forEach(function(p){if(p.indexOf('data:')!==0)return;try{var o=JSON.parse(p.slice(5));if(o.t){txt+=o.t;fmt(a,txt);ms.scrollTop=ms.scrollHeight}if(o.erro)a.textContent=o.erro}catch(e){}});return lê()})})();
+    }).catch(function(){a.textContent='Sem conexão. Tente de novo.'}).then(function(){if(txt)hist.push({role:'assistant',content:txt});ocup=false});
+  }
+})();
+</script>
