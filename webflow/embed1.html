@@ -210,6 +210,14 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
   .cta{padding:11px 14px;font-size:11px}.brand small{display:none}
   .hero-img{height:220px}.signup{padding:26px}
 }
+body{overflow-x:clip}
+.split>*,.grid2>*,.signup>*,.foot>*,.plans>*,.needs>*,.st-grid>*{min-width:0}
+@media(max-width:620px){
+  .wrap{padding:0 20px}
+  .stats{display:flex;flex-wrap:wrap}.stat{flex:1 1 calc(50% - 7px);min-width:0;padding:16px}.stat b{font-size:28px}.stat span{overflow-wrap:anywhere}
+  .photo{height:auto!important;aspect-ratio:4/5}
+  .wheel .block h3{font-size:clamp(34px,min(10.5vw,12vh),104px)}
+}
 </style>
 <div class="draft">PROPOSTA · RASCUNHO PARA APROVAÇÃO</div>
 
@@ -451,7 +459,7 @@ footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:non
   bl.forEach(function(b){var a=b.querySelector('.arc');if(a&&!a.querySelector('.ring')){var r=document.createElement('span');r.className='ring';a.appendChild(r)}});
   var rings=[].slice.call(area.querySelectorAll('.ring'));
   var st=document.createElement('div');st.className='stage';bl.forEach(function(b){st.appendChild(b)});area.appendChild(st);
-  function modo(){var w=innerWidth>=768&&innerHeight>=560;if(w===wheel)return;wheel=w;area.classList.toggle('wheel',w);area.style.height=w?(n*100)+'vh':'';cur=-1}
+  function modo(){var w=innerHeight>=560;if(w===wheel)return;wheel=w;area.classList.toggle('wheel',w);area.style.height=w?(n*100)+'vh':'';cur=-1}
   function marca(i){if(i===cur)return;cur=i;bl.forEach(function(b,k){b.classList.toggle('on',k===i)});links.forEach(function(a,k){a.classList.toggle('on',k===i)})}
   function u(){tk=0;var r=area.getBoundingClientRect(),p,i;
     if(wheel){p=Math.min(1,Math.max(0,-r.top/((area.offsetHeight-innerHeight)||1)));i=Math.min(n-1,Math.floor(p*n));rings.forEach(function(g){g.style.transform='rotate('+(p*n*72)+'deg)'})}
