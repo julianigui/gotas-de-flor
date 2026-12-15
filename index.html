@@ -224,8 +224,12 @@ body{overflow-x:clip}
   .stats{display:flex;flex-wrap:wrap}.stat{flex:1 1 calc(50% - 7px);min-width:0;padding:16px}.stat b{font-size:28px}.stat span{overflow-wrap:anywhere}
   .photo{height:auto!important;aspect-ratio:4/5}
   .wheel .block h3{font-size:clamp(34px,min(10.5vw,12vh),104px)}
-}
-
+}.acts{display:flex;align-items:center;gap:10px}
+.entrar{display:inline-flex;align-items:center;gap:7px;color:#fff;text-decoration:none;font-weight:700;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:12px 16px;border:1px solid rgba(255,255,255,.35);border-radius:999px;white-space:nowrap}
+.entrar:hover{background:#fff;color:var(--navy2)}
+.entrar svg{width:16px;height:16px;flex:none}
+@media(max-width:620px){.nav{gap:10px}.acts{gap:6px}.entrar{padding:10px}.entrar span{display:none}.menu-btn{padding:9px 11px}.brand b{font-size:16px}.brand img{width:42px;height:42px}}
+</style>
 </head>
 <body>
 
@@ -242,7 +246,7 @@ body{overflow-x:clip}
       <a href="#voluntariado">Voluntariado</a>
     </nav>
     <button class="menu-btn" onclick="document.getElementById('hd').classList.toggle('open')">Menu</button>
-    <a class="cta" href="#como-ajudar">Doe agora</a>
+    <div class="acts"><a class="entrar" href="https://julianigui.github.io/gotas-de-flor/app/" title="Acesso da equipe do Gotas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Entrar</span></a><a class="cta" href="#como-ajudar">Doe agora</a></div>
   </div>
 </header>
 
@@ -453,7 +457,7 @@ body{overflow-x:clip}
     <div class="foot">
       <div><h2>Toda criança merece <b>oportunidades iguais</b> para ter sucesso na vida.</h2><a class="cta" href="#como-ajudar" style="display:inline-block;margin-top:26px">Doe agora</a></div>
       <div><h5>Contato</h5><p>Telefone: 11 5093-0883</p><a href="https://wa.me/5511988792324">WhatsApp: 11 98879-2324</a><a href="mailto:gotasdeflor@gotasdeflor.org.br">gotasdeflor@gotasdeflor.org.br</a><p>Brooklin / Campo Belo · São Paulo, SP</p></div>
-      <div><h5>Navegue</h5><a href="#quem-somos">Quem somos</a><a href="#impacto">Transparência</a><a href="#como-ajudar">Como ajudar</a><a href="#voluntariado">Voluntariado</a><a href="#">Área do padrinho (login)</a><a href="#">Área da equipe (login)</a></div>
+      <div><h5>Navegue</h5><a href="#quem-somos">Quem somos</a><a href="#impacto">Transparência</a><a href="#como-ajudar">Como ajudar</a><a href="#voluntariado">Voluntariado</a><a href="https://julianigui.github.io/gotas-de-flor/app/">Acesso da equipe (entrar)</a></div>
     </div>
     <div class="copy"><span>© Gotas de Flor com Amor · OSCIP desde 1993</span><span>Proposta de novo site · dezembro de 2026</span></div>
   </div>
