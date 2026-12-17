@@ -66,6 +66,7 @@ function telaSemAcesso(email, msg) {
 }
 
 // ---------- casca e navegação ----------
+const podeAba = (a) => a[2].includes(EU.papel) && (!EU.abas?.length || ['inicio', 'conta'].includes(a[0]) || EU.abas.includes(a[0]));
 const ABAS = [
   ['inicio', 'Início', EQUIPE], ['presenca', 'Presença', EQUIPE], ['atividades', 'Atividades e fotos', EQUIPE],
   ['fotos', 'Aprovar fotos', ['master', 'moderador']], ['cardapio', 'Cardápio', EQUIPE],
@@ -75,14 +76,14 @@ const ABAS = [
 function montar() {
   $('#app').innerHTML = `${DEMO ? '<div class="demo">MODO DEMONSTRAÇÃO · dados fictícios, nada é salvo de verdade</div>' : ''}
   <header class="top"><div class="bar"><div style="font-size:24px">🌼</div><div style="flex:1"><b>Gotas · Equipe</b><br><small>${esc(EU.nome)} · ${esc(PAPEL[EU.papel])}</small></div><button class="sair" id="sair">Sair</button></div>
-  <nav class="abas" id="abas">${ABAS.filter((a) => a[2].includes(EU.papel)).map((a) => `<a href="#/${a[0]}" data-a="${a[0]}">${a[1]}</a>`).join('')}</nav></header><main id="main"></main>`;
+  <nav class="abas" id="abas">${ABAS.filter(podeAba).map((a) => `<a href="#/${a[0]}" data-a="${a[0]}">${a[1]}</a>`).join('')}</nav></header><main id="main"></main>`;
   $('#sair').onclick = async () => { await sb.auth.signOut(); location.hash = ''; DEMO ? location.reload() : telaLogin(); };
   window.onhashchange = rota; rota();
 }
 const TELAS = {};
 async function rota() {
   const [nome, ...resto] = (location.hash.replace(/^#\/?/, '') || 'inicio').split('/');
-  const aba = ABAS.find((a) => a[0] === nome && a[2].includes(EU.papel)) ? nome : 'inicio';
+  const aba = ABAS.find((a) => a[0] === nome && podeAba(a)) ? nome : 'inicio';
   document.querySelectorAll('#abas a').forEach((a) => a.classList.toggle('on', a.dataset.a === aba));
   const el = $('#abas a.on'); if (el) el.scrollIntoView({ block: 'nearest', inline: 'center' });
   const main = $('#main'); main.innerHTML = '<div class="vazio">Carregando…</div>';
@@ -435,18 +436,27 @@ async function chamaFn(nome, body) {
   return data;
 }
 async function telaEquipe(main) {
-  const ps = await q(sb.from('gotas_perfis').select('id,nome,email,papel,telefone,ativo,user_id').order('nome'));
+  const [ps, mods] = await Promise.all([q(sb.from('gotas_perfis').select('id,nome,email,papel,telefone,ativo,user_id,modelo_id').order('nome')), q(sb.from('gotas_modelos_acesso').select('*').order('nome')).catch(() => [])]);
+  const opPapeis = (sel, semDoador) => Object.entries(PAPEL).filter(([k]) => !semDoador || !k.startsWith('doador')).map(([k, v]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${v}</option>`).join('') + mods.map((m) => `<option value="m:${m.id}" ${sel === 'm:' + m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('');
   const master = eh('master');
   main.innerHTML = `<a class="voltar" href="#/cadastros">‹ Cadastros</a><h1>Equipe e acessos</h1><p class="sub">Quem entra no app e o que cada um pode fazer. Só o master cria acessos e troca senhas.</p>
-  <div class="lista">${ps.map((p) => `<div class="item" style="cursor:default" data-id="${p.id}"><div class="t"><b>${esc(p.nome)}</b><span>${esc(p.email)} · ${PAPEL[p.papel]}${p.ativo ? '' : ' · <span class="tag no">desativado</span>'}${p.user_id ? '' : ' · <span class="tag wa">ainda não entrou</span>'}</span></div>
-   ${master ? `<select data-papel style="padding:6px;border-radius:10px;border:1px solid var(--line)">${Object.entries(PAPEL).map(([k, v]) => `<option value="${k}" ${k === p.papel ? 'selected' : ''}>${v}</option>`).join('')}</select><button class="btn sec peq" data-senha>Nova senha</button><button class="btn ${p.ativo ? 'del' : 'sec'} peq" data-at="${p.ativo ? 'desativar' : 'ativar'}">${p.ativo ? 'Desativar' : 'Ativar'}</button>` : ''}</div>`).join('')}</div>
+  <div class="lista">${ps.map((p) => `<div class="item" style="cursor:default" data-id="${p.id}"><div class="t"><b>${esc(p.nome)}</b><span>${esc(p.email)} · ${esc(mods.find((m) => m.id === p.modelo_id)?.nome || PAPEL[p.papel])}${p.ativo ? '' : ' · <span class="tag no">desativado</span>'}${p.user_id ? '' : ' · <span class="tag wa">ainda não entrou</span>'}</span></div>
+   ${master ? `<select data-papel style="padding:6px;border-radius:10px;border:1px solid var(--line)">${opPapeis(p.modelo_id ? 'm:' + p.modelo_id : p.papel)}</select><button class="btn sec peq" data-senha>Nova senha</button><button class="btn ${p.ativo ? 'del' : 'sec'} peq" data-at="${p.ativo ? 'desativar' : 'ativar'}">${p.ativo ? 'Desativar' : 'Ativar'}</button>` : ''}</div>`).join('')}</div>
   ${master ? `<h2>Novo acesso</h2><form class="card" id="na"><div class="row"><label class="f">Nome<input name="nome" required></label><label class="f">E-mail<input name="email" type="email" required></label></div>
-  <div class="row"><label class="f">Papel<select name="papel">${Object.entries(PAPEL).filter(([k]) => !k.startsWith('doador')).map(([k, v]) => `<option value="${k}" ${k === 'professor' ? 'selected' : ''}>${v}</option>`).join('')}</select></label><label class="f">WhatsApp<input name="telefone" type="tel"></label></div>
+  <div class="row"><label class="f">Papel<select name="papel">${opPapeis('professor', true)}</select></label><label class="f">WhatsApp<input name="telefone" type="tel"></label></div>
   <label class="f">Senha provisória (mín. 8; passe para a pessoa e peça para trocar em Minha conta)<input name="senha" type="text" minlength="8" required autocomplete="off"></label>
   <p class="sub"><b>Professor e voluntário:</b> presença, atividades, fotos e cardápio. <b>Moderador:</b> também aprova fotos e cuida dos cadastros. <b>Funcionário:</b> cadastros e financeiro. <b>Master:</b> tudo, inclusive acessos.</p>
-  <button class="btn ok">Criar acesso</button></form>` : ''}`;
+  <button class="btn ok">Criar acesso</button></form>
+  <h2>Perfis de acesso (papéis)</h2><p class="sub">Crie perfis com nome próprio (ex.: Nutricionista, Fotógrafo) escolhendo em quais telas do app ele entra. Eles aparecem na lista de papéis acima.</p>
+  <div class="lista">${mods.map((m) => `<div class="item" style="cursor:default" data-mid="${m.id}"><div class="t"><b>${esc(m.nome)}</b><span>Base: ${PAPEL[m.base]} · telas: ${m.abas.map((k) => ABAS.find((a) => a[0] === k)?.[1] || k).join(', ') || 'só Início e Minha conta'}</span></div><button class="btn del peq" data-mx>Excluir</button></div>`).join('') || '<div class="vazio">Nenhum perfil próprio ainda.</div>'}</div>
+  <form class="card" id="nm"><label class="f">Nome do perfil<input name="nome" required></label>
+  <label class="f">Nível de acesso aos dados (define o que ele pode ler e gravar)<select name="base"><option value="voluntario">Voluntário(a): lança presença, atividades e fotos</option><option value="professor">Professor(a): igual ao voluntário, nas suas atividades</option><option value="funcionario">Funcionário(a): cadastros e financeiro</option><option value="moderador">Moderador(a): cadastros e aprovação de fotos</option></select></label>
+  <div class="f">Telas que ele vê (Início e Minha conta sempre aparecem)${ABAS.filter((a) => !['inicio', 'conta'].includes(a[0])).map((a) => `<label class="chk"><input type="checkbox" data-aba="${a[0]}"> ${a[1]}</label>`).join('')}</div>
+  <p class="sub">O nível escolhido limita de verdade o que a pessoa acessa; as telas marcadas só reduzem o que ela enxerga dentro desse limite.</p><button class="btn ok">Criar perfil</button></form>` : ''}`;
   if (!master) return;
-  $('#na').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; try { await chamaFn('gotas-admin', { acao: 'criar', nome: f.nome.value, email: f.email.value, papel: f.papel.value, telefone: f.telefone.value || null, senha: f.senha.value }); toast('Acesso criado. Passe o e-mail e a senha provisória para a pessoa.'); limpaCache(); rota(); } catch (x) { falha(x); } };
+  $('#na').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; try { await chamaFn('gotas-admin', { acao: 'criar', nome: f.nome.value, email: f.email.value, papel: (mods.find((m) => 'm:' + m.id === f.papel.value)?.base) || f.papel.value, telefone: f.telefone.value || null, senha: f.senha.value }); if (f.papel.value.startsWith('m:')) await q(sb.from('gotas_perfis').update({ modelo_id: f.papel.value.slice(2) }).eq('email', f.email.value.trim().toLowerCase())); toast('Acesso criado. Passe o e-mail e a senha provisória para a pessoa.'); limpaCache(); rota(); } catch (x) { falha(x); } };
+  $('#nm').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; try { await q(sb.from('gotas_modelos_acesso').insert({ nome: f.nome.value.trim(), base: f.base.value, abas: [...f.querySelectorAll('[data-aba]:checked')].map((o) => o.dataset.aba) })); toast('Perfil criado.'); rota(); } catch (x) { falha(x); } };
+  document.querySelectorAll('[data-mx]').forEach((b) => { b.onclick = async () => { if (!confirm('Excluir este perfil? Quem o usa volta ao nível de acesso base.')) return; try { await q(sb.from('gotas_modelos_acesso').delete().eq('id', b.closest('[data-mid]').dataset.mid)); rota(); } catch (x) { falha(x); } }; });
   main.querySelector('.lista').onclick = async (ev) => {
     const b = ev.target.closest('button'); if (!b) return; const id = b.closest('[data-id]').dataset.id;
     try {
@@ -454,7 +464,7 @@ async function telaEquipe(main) {
       if (b.dataset.at) { if (!confirm(`${b.dataset.at === 'desativar' ? 'Desativar' : 'Ativar'} este acesso?`)) return; await chamaFn('gotas-admin', { acao: b.dataset.at, perfil_id: id }); toast('Feito.'); rota(); }
     } catch (x) { falha(x); }
   };
-  main.querySelector('.lista').onchange = async (ev) => { if (!('papel' in ev.target.dataset)) return; try { await q(sb.from('gotas_perfis').update({ papel: ev.target.value }).eq('id', ev.target.closest('[data-id]').dataset.id)); toast('Papel alterado.'); } catch (x) { falha(x); } };
+  main.querySelector('.lista').onchange = async (ev) => { if (!('papel' in ev.target.dataset)) return; try { const v = ev.target.value, m = mods.find((x) => 'm:' + x.id === v); await q(sb.from('gotas_perfis').update({ papel: m ? m.base : v, modelo_id: m ? m.id : null }).eq('id', ev.target.closest('[data-id]').dataset.id)); toast('Papel alterado.'); } catch (x) { falha(x); } };
 }
 
 // ---------- SITE (cadastros, conversas, acessos) ----------

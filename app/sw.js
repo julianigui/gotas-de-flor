@@ -1,5 +1,5 @@
 // Service worker simples: guarda a "casca" do app para abrir rápido; dados sempre vêm da internet.
-const V = 'gotas-app-v6', CASCA = ['./', 'index.html', 'app.js', 'relatorio.js', 'manifest.json', 'icone.svg'];
+const V = 'gotas-app-v7', CASCA = ['./', 'index.html', 'app.js', 'relatorio.js', 'manifest.json', 'icone.svg'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(CASCA))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener('fetch', (e) => {
