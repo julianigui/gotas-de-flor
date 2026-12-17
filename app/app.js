@@ -312,7 +312,7 @@ const ENT = {
   criancas: { t: 'gotas_criancas', nome: 'Crianças', ord: 'nome', lin: (r) => [r.nome, `${r.unidade === 'abrigo' ? 'Abrigo' : 'Sede'} · ${idade(r.nascimento)} anos${r.ativo === false ? ' · inativa' : ''}${r.apadrinhavel ? '' : ' · não apadrinhável'}`],
     campos: [['nome', 'Nome completo', 'text', 1], ['familia_id', 'Família', 'fk:gotas_familias:nome_referencia'], ['nascimento', 'Nascimento', 'date'], ['unidade', 'Unidade', 'sel:sede=Sede,abrigo=Abrigo (não é apadrinhada)', 1], ['escola', 'Escola'], ['serie', 'Série'], ['turno', 'Turno na escola', 'sel:manhã,tarde,integral'],
       ['interesses', 'Do que gosta (aparece para quem vai apadrinhar)', 'area'], ['alergias', 'Alergias', 'area'], ['restricoes_alimentares', 'Restrições alimentares', 'area'], ['saude_obs', 'Saúde (observações)', 'area'], ['apadrinhavel', 'Pode ser apadrinhada', SIM, 0, true], ['ativo', 'Frequenta o Gotas', SIM, 0, true], ['entrada', 'Entrou em', 'date'], ['saida', 'Saiu em', 'date']],
-    links: (r) => [[`#/cadastros/consentimentos/crianca_id=${r.id}`, 'Autorizações da família'], [`#/cadastros/apadrinhamentos/crianca_id=${r.id}`, 'Padrinhos']] },
+    links: (r) => [[`#/cadastros/apadrinhamentos/crianca_id=${r.id}`, 'Padrinhos desta criança']] },
   familias: { t: 'gotas_familias', nome: 'Famílias', ord: 'nome_referencia', lin: (r) => [r.nome_referencia, [r.bairro, r.telefone].filter(Boolean).join(' · ')],
     campos: [['nome_referencia', 'Nome da família (ex.: Família Silva)', 'text', 1], ['telefone', 'Telefone', 'tel'], ['email', 'E-mail', 'email'], ['endereco', 'Endereço'], ['bairro', 'Bairro'], ['renda_familiar', 'Renda familiar (R$)', 'num'], ['pessoas_na_casa', 'Pessoas na casa', 'num'], ['nis', 'NIS'], ['observacoes', 'Observações', 'area']],
     links: (r) => [[`#/cadastros/familiares/familia_id=${r.id}`, 'Responsáveis e contatos'], [`#/cadastros/criancas/familia_id=${r.id}`, 'Crianças']] },
@@ -349,7 +349,7 @@ const ENT = {
     campos: [['receita_id', 'Prato', 'fk:gotas_receitas:nome', 1], ['alimento_id', 'Alimento', 'fk:gotas_alimentos:nome', 1], ['gramas_por_porcao', 'Gramas por porção', 'num', 1]] },
   equipe: { t: 'gotas_perfis', nome: 'Equipe e acessos', ord: 'nome', especial: true },
 };
-const GRUPOS = [['Crianças e famílias', ['criancas', 'familias', 'familiares', 'consentimentos']], ['Doadores', ['doadores', 'apadrinhamentos', 'patrocinios']], ['Voluntariado', ['voluntarios', 'vagas']], ['Atividades', ['atividades', 'responsaveis', 'salas']], ['Alimentação', ['alimentos', 'receitas', 'ingredientes']], ['Acessos', ['equipe']]];
+const GRUPOS = [['Crianças e famílias', ['criancas', 'familias', 'familiares']], ['Doadores', ['doadores', 'apadrinhamentos', 'patrocinios']], ['Voluntariado', ['voluntarios', 'vagas']], ['Atividades', ['atividades', 'responsaveis', 'salas']], ['Alimentação', ['alimentos', 'receitas', 'ingredientes']], ['Acessos', ['equipe']]];
 
 async function opcoesFk(spec) { const [, t, c] = spec.split(':'); return lista(t, `id,${c}`, c); }
 async function auxFk(e) {
@@ -357,13 +357,14 @@ async function auxFk(e) {
   for (const [k, , tipo] of e.campos) if (String(tipo).startsWith('fk:')) m[k] = Object.fromEntries((await opcoesFk(tipo)).map((o) => [o.id, o[tipo.split(':')[2]]]));
   return { nomeFk: (k, id) => esc(m[k]?.[id] ?? '') };
 }
-TELAS.cadastros = async (main, [ent, arg]) => {
+TELAS.cadastros = async (main, [ent, arg, aba]) => {
   if (!ent || !ENT[ent]) {
     main.innerHTML = `<h1>Cadastros</h1><p class="sub">Tudo o que a equipe de gestão mantém.</p>` + GRUPOS.map(([g, es]) => `<h2>${g}</h2><div class="lista">${es.map((k) => `<a class="item" href="#/cadastros/${k}" style="text-decoration:none;color:inherit"><div class="t"><b>${ENT[k].nome}</b></div><span>›</span></a>`).join('')}</div>`).join('');
     return;
   }
   const e = ENT[ent];
   if (e.especial) return telaEquipe(main);
+  if (ent === 'criancas' && arg && (arg.startsWith('id=') || arg === 'novo')) return fichaCrianca(main, arg === 'novo' ? null : arg.slice(3), aba);
   if (arg && arg.startsWith('id=')) return formEnt(main, ent, arg.slice(3));
   if (arg === 'novo' || (arg && arg.startsWith('novo&'))) return formEnt(main, ent, null, Object.fromEntries(new URLSearchParams(arg.slice(5))));
   const filtro = arg && arg.includes('=') ? Object.fromEntries([arg.split('=')]) : null;
@@ -381,7 +382,7 @@ TELAS.cadastros = async (main, [ent, arg]) => {
   };
   $('#cb').oninput = (ev) => desenha(ev.target.value); desenha();
 };
-async function formEnt(main, ent, id, pre = {}) {
+async function formEnt(main, ent, id, pre = {}, emb = false) {
   const e = ENT[ent], pk = e.pk || ['id'];
   let r = { ...pre };
   if (id) { let p = sb.from(e.t).select('*'); id.split('|').forEach((v, i) => { p = p.eq(pk[i], v); }); r = await q(p.single()); }
@@ -400,7 +401,7 @@ async function formEnt(main, ent, id, pre = {}) {
     return `<label class="f">${rot}<input type="${ty}" name="${k}" value="${esc(val)}"${req}></label>`;
   };
   const voltar = `#/cadastros/${ent}`;
-  main.innerHTML = `<a class="voltar" href="${voltar}">‹ ${e.nome}</a><h1>${id ? 'Editar' : 'Novo'}</h1>${e.ajuda ? `<p class="sub">${e.ajuda}</p>` : ''}
+  main.innerHTML = `${emb ? '' : `<a class="voltar" href="${voltar}">‹ ${e.nome}</a><h1>${id ? 'Editar' : 'Novo'}</h1>${e.ajuda ? `<p class="sub">${e.ajuda}</p>` : ''}`}
   <form class="card" id="fe">${e.campos.map(campo).join('')}<div class="acoes"><button class="btn ok">Salvar</button>${id && !e.novoSo ? '<button type="button" class="btn del" id="fx">Excluir</button>' : ''}</div></form>
   ${id && e.links ? `<div class="acoes">${e.links(r).map(([h, l]) => `<a class="btn sec" href="${h}">${l}</a>`).join('')}</div>` : ''}`;
   $('#fe').onclick = async (ev) => { const a = ev.target.closest('[data-ver]'); if (!a) return; ev.preventDefault(); try { const u = await q(sb.storage.from(a.dataset.b).createSignedUrl(a.dataset.ver, 300)); window.open(u.signedUrl, '_blank'); } catch (x) { falha(x); } };
@@ -416,8 +417,10 @@ async function formEnt(main, ent, id, pre = {}) {
     }
     try {
       if (id) { let p = sb.from(e.t).update(o); id.split('|').forEach((v, i) => { p = p.eq(pk[i], v); }); await q(p); }
-      else await q(sb.from(e.t).insert(o));
-      limpaCache(); toast('Salvo.'); location.hash = voltar;
+      let novoId = null;
+      if (id) { /* atualizado acima */ } else if (emb) novoId = (await q(sb.from(e.t).insert(o).select('id').single())).id; else await q(sb.from(e.t).insert(o));
+      limpaCache(); toast('Salvo.');
+      if (emb) { if (novoId) location.hash = `#/cadastros/criancas/id=${novoId}/familia`; else rota(); } else location.hash = voltar;
     } catch (x) { falha(x); }
   };
   if ($('#fx')) $('#fx').onclick = async () => {
@@ -660,3 +663,107 @@ function olhos() {
   });
 }
 new MutationObserver(olhos).observe(document.documentElement, { childList: true, subtree: true }); olhos();
+
+// ---------- FICHA DA CRIANÇA (abas: Dados, Família, Responsáveis, Autorizações) ----------
+async function fichaCrianca(main, id, aba) {
+  aba = aba || 'dados';
+  const c = id ? await q(sb.from('gotas_criancas').select('*').eq('id', id).single()) : null;
+  const abas = [['dados', 'Dados'], ['familia', 'Família'], ['resp', 'Responsáveis'], ['lgpd', 'Autorizações (LGPD e imagem)']];
+  main.innerHTML = `<a class="voltar" href="#/cadastros/criancas">‹ Crianças</a><h1>${c ? esc(c.nome) : 'Nova criança'}</h1>
+  ${c ? `<div class="acoes" style="margin-bottom:14px">${abas.map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/cadastros/criancas/id=${id}/${k}">${l}</a>`).join('')}</div>` : '<p class="sub">Preencha os dados e salve. Depois você vincula a família, os responsáveis e as autorizações.</p>'}
+  <div id="fa"></div>`;
+  const fa = $('#fa');
+  if (!c || aba === 'dados') return formEnt(fa, 'criancas', id, {}, true);
+  if (aba === 'familia') return abaFamilia(fa, c);
+  if (aba === 'resp') return abaResp(fa, c);
+  return abaLgpd(fa, c);
+}
+async function abaFamilia(fa, c) {
+  const fams = await q(sb.from('gotas_familias').select('*').order('nome_referencia'));
+  const f = fams.find((x) => x.id === c.familia_id);
+  const irmaos = f ? await q(sb.from('gotas_criancas').select('id,nome').eq('familia_id', f.id).neq('id', c.id).order('nome')) : [];
+  fa.innerHTML = `<p class="sub">Uma família pode ter várias crianças (irmãos). Escolha uma já cadastrada ou crie uma nova.</p>
+  <div class="card"><label class="f">Família desta criança<select id="fs"><option value="">— sem família —</option>${fams.map((x) => `<option value="${x.id}" ${x.id === c.familia_id ? 'selected' : ''}>${esc(x.nome_referencia)}</option>`).join('')}<option value="__nova">+ Criar nova família…</option></select></label></div>
+  <div id="ff"></div>
+  ${irmaos.length ? `<p class="sub">Outras crianças desta família: ${irmaos.map((i) => `<a href="#/cadastros/criancas/id=${i.id}/familia">${esc(i.nome)}</a>`).join(', ')}</p>` : ''}`;
+  const campos = [['nome_referencia', 'Nome da família (ex.: Família Silva)', 1], ['telefone', 'Telefone'], ['email', 'E-mail'], ['endereco', 'Endereço'], ['bairro', 'Bairro'], ['renda_familiar', 'Renda familiar (R$)', 0, 'number'], ['pessoas_na_casa', 'Pessoas na casa', 0, 'number'], ['nis', 'NIS'], ['observacoes', 'Observações']];
+  const desenha = (fam) => {
+    $('#ff').innerHTML = `<form class="card" id="ffm"><b>${fam ? 'Dados da família' : 'Nova família'}</b>${campos.map(([k, r, ob, ty]) => `<label class="f">${r}<input name="${k}" type="${ty || 'text'}" step="any" value="${esc(fam?.[k] ?? '')}" ${ob ? 'required' : ''}></label>`).join('')}<button class="btn ok">${fam ? 'Salvar dados da família' : 'Criar e vincular'}</button></form>`;
+    $('#ffm').onsubmit = async (ev) => {
+      ev.preventDefault(); const o = {};
+      for (const [k, , , ty] of campos) { const v = ev.target.elements[k].value.trim(); o[k] = v === '' ? null : ty === 'number' ? Number(v) : v; }
+      try {
+        if (fam) await q(sb.from('gotas_familias').update(o).eq('id', fam.id));
+        else { const n = await q(sb.from('gotas_familias').insert(o).select('id').single()); await q(sb.from('gotas_criancas').update({ familia_id: n.id }).eq('id', c.id)); }
+        limpaCache(); toast('Salvo.'); rota();
+      } catch (x) { falha(x); }
+    };
+  };
+  if (f) desenha(f);
+  $('#fs').onchange = async (ev) => {
+    const v = ev.target.value;
+    if (v === '__nova') { $('#ff').innerHTML = ''; return desenha(null); }
+    try { await q(sb.from('gotas_criancas').update({ familia_id: v || null }).eq('id', c.id)); limpaCache(); toast('Família vinculada.'); rota(); } catch (x) { falha(x); }
+  };
+}
+async function abaResp(fa, c) {
+  const [lig, todos] = await Promise.all([
+    q(sb.from('gotas_crianca_familiares').select('familiar_id,parentesco').eq('crianca_id', c.id)),
+    q(sb.from('gotas_familiares').select('*').order('nome')),
+  ]);
+  const ids = new Set(lig.map((l) => l.familiar_id));
+  const meus = todos.filter((f) => ids.has(f.id));
+  const livres = todos.filter((f) => !ids.has(f.id));
+  const tag = (f) => [f.responsavel_legal ? 'responsável legal' : '', f.autorizado_buscar ? 'pode buscar' : '', f.contato_emergencia ? 'emergência' : ''].filter(Boolean).join(' · ');
+  fa.innerHTML = `<p class="sub">Pais, avós e outros que respondem por ${esc(c.primeiro_nome || c.nome)}. A mesma pessoa pode ser responsável por mais de uma criança: é só escolher “já cadastrado” abaixo.</p>
+  <div class="lista">${meus.map((f) => { const l = lig.find((x) => x.familiar_id === f.id); return `<div class="item" style="cursor:default" data-id="${f.id}"><div class="t"><b>${esc(f.nome)}</b><span>${esc([l.parentesco || f.parentesco, f.telefone, tag(f)].filter(Boolean).join(' · '))}</span></div><a class="btn sec peq" href="#/cadastros/familiares/id=${f.id}">Editar</a><button class="btn del peq" data-tira>Desvincular</button></div>`; }).join('') || '<div class="vazio">Nenhum responsável vinculado.</div>'}</div>
+  ${livres.length ? `<div class="card"><b>Vincular alguém já cadastrado</b><div class="row"><label class="f">Pessoa<select id="rl">${livres.map((f) => `<option value="${f.id}">${esc(f.nome)}${f.telefone ? ' · ' + esc(f.telefone) : ''}</option>`).join('')}</select></label><label class="f">Parentesco com esta criança<input id="rp" placeholder="mãe, avó, tio…"></label></div><button class="btn" id="rv">Vincular</button></div>` : ''}
+  <form class="card" id="rn"><b>Cadastrar novo responsável</b><div class="row"><label class="f">Nome<input name="nome" required></label><label class="f">Parentesco<input name="parentesco" placeholder="mãe, avó, tio…"></label></div>
+  <div class="row"><label class="f">Telefone<input name="telefone" type="tel"></label><label class="f">Documento (CPF/RG)<input name="documento"></label></div>
+  <label class="chk"><input type="checkbox" name="responsavel_legal"> Responsável legal</label><label class="chk"><input type="checkbox" name="autorizado_buscar"> Autorizado a buscar a criança</label><label class="chk"><input type="checkbox" name="contato_emergencia"> Contato de emergência</label>
+  <button class="btn ok">Cadastrar e vincular</button></form>`;
+  const liga = async (fid, par) => { await q(sb.from('gotas_crianca_familiares').insert({ crianca_id: c.id, familiar_id: fid, parentesco: par || null })); limpaCache(); toast('Vinculado.'); rota(); };
+  if ($('#rv')) $('#rv').onclick = () => liga($('#rl').value, $('#rp').value.trim()).catch(falha);
+  $('#rn').onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target.elements;
+    try {
+      const n = await q(sb.from('gotas_familiares').insert({ familia_id: c.familia_id || null, nome: f.nome.value.trim(), parentesco: f.parentesco.value.trim() || null, telefone: f.telefone.value.trim() || null, documento: f.documento.value.trim() || null, responsavel_legal: f.responsavel_legal.checked, autorizado_buscar: f.autorizado_buscar.checked, contato_emergencia: f.contato_emergencia.checked }).select('id').single());
+      await liga(n.id, f.parentesco.value.trim());
+    } catch (x) { falha(x); }
+  };
+  fa.querySelector('.lista').onclick = async (ev) => {
+    const b = ev.target.closest('[data-tira]'); if (!b) return;
+    if (!confirm('Desvincular esta pessoa da criança? O cadastro dela continua existindo.')) return;
+    try { await q(sb.from('gotas_crianca_familiares').delete().eq('crianca_id', c.id).eq('familiar_id', b.closest('[data-id]').dataset.id)); limpaCache(); rota(); } catch (x) { falha(x); }
+  };
+}
+async function abaLgpd(fa, c) {
+  const [rs, lig] = await Promise.all([
+    q(sb.from('gotas_consentimentos').select('*').eq('crianca_id', c.id).order('registrado_em', { ascending: false })),
+    q(sb.from('gotas_crianca_familiares').select('gotas_familiares(nome,parentesco)').eq('crianca_id', c.id)),
+  ]);
+  const quem = lig.map((l) => l.gotas_familiares).filter(Boolean);
+  fa.innerHTML = `<p class="sub">Cada autorização fica registrada com quem assinou. Para mudar, lance uma nova (a mais recente vale) ou marque a antiga como revogada.</p>
+  <div class="lista">${rs.map((r) => `<div class="item" style="cursor:default" data-id="${r.id}"><div class="t"><b>${esc(FIN[r.finalidade] || r.finalidade)}</b><span>${r.concedido ? '✔ autorizado' : '✖ não autorizado'}${r.revogado_em ? ' · REVOGADO' : ''} · ${esc(r.responsavel_nome)} · ${dataBR(r.data_assinatura || r.registrado_em)}${r.documento_path ? ' · <a href="#" data-ver="' + esc(r.documento_path) + '">ver termo</a>' : ''}</span></div>${r.revogado_em ? '' : '<button class="btn sec peq" data-rev>Revogar</button>'}</div>`).join('') || '<div class="vazio">Nenhuma autorização lançada.</div>'}</div>
+  <form class="card" id="ln"><b>Lançar autorização</b>
+  <label class="f">Para quê<select name="finalidade" required>${Object.entries(FIN).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+  <label class="chk"><input type="checkbox" name="concedido" checked> A família autorizou</label>
+  <div class="row"><label class="f">Quem assinou<input name="responsavel_nome" list="lq" required><datalist id="lq">${quem.map((p) => `<option value="${esc(p.nome)}">`).join('')}</datalist></label><label class="f">Parentesco<input name="responsavel_parentesco"></label></div>
+  <div class="row"><label class="f">Data da assinatura<input name="data_assinatura" type="date" value="${new Date().toISOString().slice(0, 10)}"></label><label class="f">Termo assinado (foto ou PDF)<input name="arq" type="file" accept="image/*,application/pdf"></label></div>
+  <button class="btn ok">Registrar</button></form>`;
+  fa.onclick = async (ev) => {
+    const v = ev.target.closest('[data-ver]'); if (v) { ev.preventDefault(); try { const u = await q(sb.storage.from('gotas-termos').createSignedUrl(v.dataset.ver, 300)); window.open(u.signedUrl, '_blank'); } catch (x) { falha(x); } return; }
+    const b = ev.target.closest('[data-rev]'); if (!b) return;
+    if (!confirm('Marcar esta autorização como revogada?')) return;
+    try { await q(sb.from('gotas_consentimentos').update({ revogado_em: new Date().toISOString() }).eq('id', b.closest('[data-id]').dataset.id)); limpaCache(); rota(); } catch (x) { falha(x); }
+  };
+  $('#ln').onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target.elements;
+    try {
+      let path = null;
+      if (f.arq.files[0]) { const file = f.arq.files[0]; path = `${c.id}/${uuid()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`; await q(sb.storage.from('gotas-termos').upload(path, file)); }
+      await q(sb.from('gotas_consentimentos').insert({ crianca_id: c.id, finalidade: f.finalidade.value, concedido: f.concedido.checked, responsavel_nome: f.responsavel_nome.value.trim(), responsavel_parentesco: f.responsavel_parentesco.value.trim() || null, data_assinatura: f.data_assinatura.value || null, documento_path: path }));
+      limpaCache(); toast('Autorização registrada.'); rota();
+    } catch (x) { falha(x); }
+  };
+}
