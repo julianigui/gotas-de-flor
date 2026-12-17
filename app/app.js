@@ -513,17 +513,22 @@ TELAS.site = async (main, [aba = 'cadastros']) => {
   if (aba === 'cadastros') {
     const cs = await q(sb.from('gotas_cadastros_site').select('*').order('criado_em', { ascending: false }).limit(200));
     sv.innerHTML = `<div class="lista">${cs.map((c) => `<div class="item" style="cursor:default;flex-wrap:wrap" data-id="${c.id}"><div class="t"><b>${esc(c.nome)} <span class="tag ${c.status === 'novo' ? 'wa' : c.status === 'convertido' ? 'ok' : ''}">${c.status}</span></b>
-      <span>${c.tipo === 'doador' ? 'Quer doar' : 'Quer ser voluntário'} (${c.pessoa}) · ${esc(c.interesse || '')} · ${dataHora(c.criado_em)}<br>${esc(c.email)}${c.telefone ? ' · ' + esc(c.telefone) : ''}${c.mensagem ? '<br>“' + esc(c.mensagem) + '”' : ''}</span></div>
+      <span>${c.tipo === 'doador' ? (c.valor ? `<b>Quer doar ${brl(c.valor)}${c.recorrencia === 'unica' ? ' (uma vez)' : '/mês'}</b> por ${c.forma === 'pix' ? 'PIX' : 'boleto'}` : 'Quer doar') : 'Quer ser voluntário'} (${c.pessoa})${c.empresa ? ' · ' + esc(c.empresa) : ''}${c.documento ? ' · doc ' + esc(c.documento) : ''} · ${esc(c.interesse || '')} · ${dataHora(c.criado_em)}<br>${esc(c.email)}${c.telefone ? ' · ' + esc(c.telefone) : ''}${c.mensagem ? '<br>“' + esc(c.mensagem) + '”' : ''}</span></div>
       ${c.status === 'novo' ? `<div class="acoes"><button class="btn ok peq" data-conv>${c.tipo === 'doador' ? 'Cadastrar como doador' : 'Cadastrar como voluntário'}</button><button class="btn sec peq" data-desc>Descartar</button>${c.telefone ? `<a class="btn sec peq" target="_blank" href="https://wa.me/55${esc(String(c.telefone).replace(/\D/g, '').replace(/^55/, ''))}">WhatsApp</a>` : ''}</div>` : ''}</div>`).join('') || '<div class="vazio">Nenhum cadastro ainda.</div>'}</div>`;
     sv.onclick = async (ev) => {
       const b = ev.target.closest('button'); if (!b) return; const c = cs.find((x) => x.id === b.closest('[data-id]').dataset.id);
       try {
         if ('desc' in b.dataset) { await q(sb.from('gotas_cadastros_site').update({ status: 'descartado' }).eq('id', c.id)); return rota(); }
         if (c.tipo === 'doador') {
-          const ap = /^Apadrinhar/.test(c.interesse || ''), em = /Empresa/.test(c.interesse || '') || c.pessoa === 'PJ';
-          const v = (c.interesse || '').match(/R\$\s*([\d.]+)/);
-          await q(sb.from('gotas_doadores').insert({ tipo: c.pessoa, nome: c.nome, email: c.email, telefone: c.telefone, plano: ap ? 'padrinho' : em ? 'empresa' : 'amigo', valor_mensal: v ? Number(v[1].replace('.', '')) : null, origem: 'site: ' + (c.interesse || ''), aceite_lgpd_em: c.criado_em }));
-          toast(ap ? 'Doador cadastrado. Agora crie o apadrinhamento com a criança escolhida.' : 'Doador cadastrado.');
+          const ap = c.plano ? c.plano === 'padrinho' : /^Apadrinhar/.test(c.interesse || ''), em = c.plano ? c.plano === 'empresa' : /Empresa/.test(c.interesse || '') || c.pessoa === 'PJ';
+          const v = (c.interesse || '').match(/R\$\s*([\d.]+)/), valor = c.valor ?? (v ? Number(v[1].replace('.', '')) : null);
+          const [d] = await q(sb.from('gotas_doadores').insert({ tipo: c.pessoa, nome: c.empresa || c.nome, contato_nome: c.empresa ? c.nome : null, documento: c.documento || null, email: c.email, telefone: c.telefone, plano: ap ? 'padrinho' : em ? 'empresa' : 'amigo', valor_mensal: c.recorrencia === 'unica' ? null : valor, origem: 'site: ' + (c.interesse || ''), aceite_lgpd_em: c.criado_em }).select('id'));
+          let ligado = false;
+          if (ap && c.crianca_ref) {
+            const cr = (await q(sb.from('gotas_criancas').select('id').eq('ativo', true))).find((x) => x.id.startsWith(c.crianca_ref));
+            if (cr) { await q(sb.from('gotas_apadrinhamentos').insert({ doador_id: d.id, crianca_id: cr.id, valor_mensal: valor, inicio: hoje() })); ligado = true; }
+          }
+          toast(ligado ? 'Doador cadastrado e apadrinhamento criado. Emita o boleto no Conta Azul.' : ap ? 'Doador cadastrado. Agora crie o apadrinhamento com a criança escolhida.' : 'Doador cadastrado. Emita o boleto no Conta Azul.');
         } else {
           await q(sb.from('gotas_voluntarios').insert({ tipo: c.pessoa, nome: c.nome, email: c.email, telefone: c.telefone, area: c.interesse, mensagem: c.mensagem, status: 'em_analise', origem: 'site' }));
           toast('Voluntário cadastrado (em análise).');

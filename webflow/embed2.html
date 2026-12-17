@@ -228,7 +228,7 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
     gi.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){gi.querySelectorAll('.seg button').forEach(function(x){x.classList.toggle('on',x===b)});DO.rec=b.dataset.r;valores()}});
     if(pl==='padrinho')kids('0');
     valores();
-    var f=gi.querySelector('form');f.onsubmit=function(e){e.preventDefault();envia(f)};
+    var f=gi.querySelector('form');f.onsubmit=function(e){e.preventDefault();enviaDoacao(f)};
     f.querySelectorAll('input[name=forma]').forEach(function(r){r.onchange=resumo});
     gd.classList.add('on');gd.scrollTop=0;document.documentElement.style.overflow='hidden';clique('doar_'+pl);
   }
@@ -257,7 +257,7 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
     gi.querySelectorAll('.kidsf button').forEach(function(b){b.classList.toggle('on',b.dataset.f===fx);b.onclick=function(){kids(b.dataset.f)}});
     resumo();
   }
-  function envia(f){
+  function enviaDoacao(f){
     var er=f.querySelector('.er'),bt=f.querySelector('.enviar'),v=function(n){var x=f.querySelector('[name='+n+']');return x?x.value.trim():''};
     var falta=!v('nome')||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v('email'))||!f.querySelector('.ok2 input').checked||(DO.pl==='empresa'&&(!v('empresa')||v('documento').replace(/\D/g,'').length!==14));
     var doc=v('documento').replace(/\D/g,'');
