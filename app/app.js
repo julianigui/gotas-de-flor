@@ -3,8 +3,8 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { relatorioCrianca, relatorioPatrocinio, relatorioGeral, textoWhatsApp } from './relatorio.js';
 
-const SB_URL = 'https://kszksajtuyvdvncdhevm.supabase.co';
-const SB_KEY = 'sb_publishable_L2dl9F-u1pj7dAaz2ctelQ_nPJDM3Pr';
+const SB_URL = 'https://hshberyfphbrccrnltyw.supabase.co';
+const SB_KEY = 'sb_publishable_hgwv56dGj34FneBXpL2P8g_ibJpFj2g';
 const DEMO = new URLSearchParams(location.search).has('demo');
 const sb = DEMO ? (await import('./demo.js')).criarDemo() : createClient(SB_URL, SB_KEY);
 if ('serviceWorker' in navigator && !DEMO && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
