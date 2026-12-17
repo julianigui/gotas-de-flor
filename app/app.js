@@ -646,3 +646,17 @@ TELAS.conta = async (main) => {
 };
 
 iniciar();
+
+// ---------- botão "olho" em todo campo de senha ----------
+function olhos() {
+  document.querySelectorAll('input[type=password]:not([data-olho])').forEach((i) => {
+    i.dataset.olho = '1';
+    const w = document.createElement('span'); w.style.cssText = 'position:relative;display:block';
+    i.parentNode.insertBefore(w, i); w.appendChild(i); i.style.paddingRight = '52px';
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = '👁'; b.title = 'Mostrar senha'; b.setAttribute('aria-label', 'Mostrar senha');
+    b.style.cssText = 'position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;cursor:pointer;padding:6px;opacity:.7;width:auto;min-width:0';
+    b.onclick = () => { const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.textContent = ver ? '🙈' : '👁'; b.title = ver ? 'Esconder senha' : 'Mostrar senha'; b.style.opacity = ver ? 1 : .7; };
+    w.appendChild(b);
+  });
+}
+new MutationObserver(olhos).observe(document.documentElement, { childList: true, subtree: true }); olhos();
