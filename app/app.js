@@ -531,8 +531,9 @@ function dataISO(v) {
 async function hash(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join(''); }
 TELAS.financeiro = async (main, [aba = 'importar']) => {
   main.innerHTML = `<h1>Financeiro</h1><p class="sub">Despesas e pagamentos de boletos vêm do Conta Azul. Ligando despesas a salas e atividades, cada patrocinador vê para onde foi o dinheiro.</p>
-  <div class="acoes" style="margin-bottom:14px">${[['importar', 'Importar do Conta Azul'], ['recebimentos', 'Pagamentos recebidos'], ['despesas', 'Despesas'], ['resumo', 'Resumo do mês']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/financeiro/${k}">${l}</a>`).join('')}</div><div id="fv"></div>`;
+  <div class="acoes" style="margin-bottom:14px">${[['importar', 'Importar do Conta Azul'], ['site', 'Para onde vai a doação (site)'], ['recebimentos', 'Pagamentos recebidos'], ['despesas', 'Despesas'], ['resumo', 'Resumo do mês']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/financeiro/${k}">${l}</a>`).join('')}</div><div id="fv"></div>`;
   const fv = $('#fv');
+  if (aba === 'site') return abaTransparencia(fv);
   if (aba === 'importar') {
     let linhas = [], cab = [];
     fv.innerHTML = `<div class="card"><div class="row"><label class="f">O que é o arquivo<select id="it"><option value="recebimentos">Baixas de boletos (pagamentos recebidos)</option><option value="despesas">Despesas (contas pagas)</option></select></label>
@@ -575,6 +576,7 @@ TELAS.financeiro = async (main, [aba = 'importar']) => {
         const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '' });
         const h = rows.findIndex((r) => r.filter((c) => String(c).trim()).length >= 3);
         cab = rows[h].map((c) => String(c).trim()); linhas = rows.slice(h + 1).filter((r) => r.some((c) => String(c).trim()));
+        if (['Tipo', 'Categoria 1', 'Valor (R$)', 'Situação'].every((c) => cab.includes(c))) return importaExtrato($('#im'), cab, linhas, f.name);
         mapear();
       } catch (x) { falha(x); }
     };
@@ -779,4 +781,116 @@ async function abaLgpd(fa, c) {
       limpaCache(); toast('Autorização registrada.'); rota();
     } catch (x) { falha(x); }
   };
+}
+
+// ---------- EXTRATO DO CONTA AZUL (formato completo, detectado sozinho) ----------
+const CLS = { alimentacao: ['Alimentação', '#5fb878'], educacao: ['Educadores e oficinas', '#6fc3cf'], estrutura: ['Estrutura e manutenção da casa', '#e9a24a'], psicologico: ['Acompanhamento psicológico e floral', '#e893a8'], gestao: ['Gestão e administração', '#9a9ae6'], outros: ['Outros', '#9aa0b4'], fora: ['Não entra no custo', '#c9ccd6'] };
+const PAGO = ['Conciliado', 'Quitado'];
+async function importaExtrato(box, cab, linhas, arquivo) {
+  const ix = (n) => cab.indexOf(n);
+  const I = { mov: ix('Data movimento'), comp: ix('Data de competência'), nome: ix('Nome do fornecedor/cliente'), desc: ix('Descrição'), tipo: ix('Tipo'), orig: ix('Origem do lançamento'), valor: ix('Valor (R$)'), saldo: ix('Saldo conta (R$)'), sit: ix('Situação'), c1: ix('Categoria 1'), v1: ix('Valor na Categoria 1'), cc1: ix('Centro de Custo 1'), c2: ix('Categoria 2'), v2: ix('Valor na Categoria 2') };
+  const cont = { pagas: 0, abertas: 0, transf: 0, receitas: 0 };
+  const out = [];
+  for (const l of linhas) {
+    const g = (k) => (I[k] < 0 ? '' : l[I[k]] ?? '');
+    if (g('tipo') !== 'Despesa') { cont.receitas++; continue; }
+    if (g('orig') === 'Transferência') { cont.transf++; continue; }
+    if (!PAGO.includes(g('sit'))) { cont.abertas++; continue; }
+    const data = dataISO(g('comp')) || dataISO(g('mov')); if (!data) continue;
+    cont.pagas++;
+    const partes = [[g('c1'), g('v1')], [g('c2'), g('v2')]].filter(([c, v]) => c && v !== '' && Number(numBR(v)));
+    if (!partes.length) partes.push([g('c1'), g('valor')]);
+    const base = [g('mov'), g('nome'), g('desc'), g('valor'), g('saldo')].join('|');
+    for (const [i, [cat, v]] of partes.entries()) {
+      out.push({ chave: 'ca:' + (await hash(base + '|' + i)), data, descricao: String(g('desc')).trim() || null, categoria: String(cat).trim() || null, centro_custo: String(g('cc1')).trim() || null, fornecedor: String(g('nome')).trim() || null, valor: Math.abs(numBR(v)) });
+    }
+  }
+  const total = out.reduce((s, o) => s + o.valor, 0);
+  const datas = out.map((o) => o.data).sort();
+  box.innerHTML = `<h2>Extrato do Conta Azul reconhecido</h2>
+  <div class="grid"><div class="kpi"><b>${cont.pagas}</b><span>despesas pagas (entram)</span></div><div class="kpi"><b>${brl(total)}</b><span>${datas.length ? dataBR(datas[0]) + ' a ' + dataBR(datas[datas.length - 1]) : ''}</span></div>
+  <div class="kpi"><b>${cont.abertas}</b><span>em aberto, atrasadas ou desconsideradas (ficam fora)</span></div><div class="kpi"><b>${cont.transf}</b><span>transferências entre contas (ficam fora)</span></div></div>
+  <p class="sub">As ${cont.receitas} receitas do arquivo não entram aqui. O sistema classifica cada despesa sozinho nas categorias do site; o que ficar em dúvida vai para “Outros”, que você revisa antes de publicar. Pode importar o mesmo arquivo de novo: nada se repete.</p>
+  <div class="acoes"><button class="btn ok" id="ie">Importar ${out.length} despesas</button></div>`;
+  $('#ie').onclick = async () => {
+    $('#ie').disabled = true; $('#ie').textContent = 'Importando…';
+    try {
+      let novas = 0, rep = 0;
+      for (let i = 0; i < out.length; i += 400) { const r = await q(sb.rpc('gotas_importar', { p_tipo: 'despesas', p_arquivo: arquivo, p_linhas: out.slice(i, i + 400) })); novas += r.novas; rep += r.repetidas; }
+      toast(`Importado: ${novas} novas, ${rep} já existiam.`); location.hash = '#/financeiro/site';
+    } catch (x) { $('#ie').disabled = false; $('#ie').textContent = `Importar ${out.length} despesas`; falha(x); }
+  };
+}
+
+// ---------- PARA ONDE VAI A DOAÇÃO: prévia, Outros em bloco, publicar ----------
+async function todas(montar) { let r = [], i = 0; for (;;) { const p = await q(montar().range(i, i + 999)); r = r.concat(p); if (p.length < 1000) return r; i += 1000; } }
+const mesISO = (d) => d.slice(0, 7);
+const fimDoMes = (m) => { const [a, b] = m.split('-').map(Number); return new Date(Date.UTC(a, b, 0)).toISOString().slice(0, 10); };
+async function abaTransparencia(fv, est) {
+  const [ult, pub, ativas] = await Promise.all([
+    q(sb.from('gotas_despesas').select('data').order('data', { ascending: false }).limit(1)),
+    q(sb.from('gotas_transparencia').select('dados,publicado_em').order('publicado_em', { ascending: false }).limit(1)),
+    sb.from('gotas_criancas').select('id', { count: 'exact', head: true }).eq('ativo', true).then((r) => r, () => null),
+  ]);
+  if (!ult.length) { fv.innerHTML = '<div class="vazio">Importe primeiro o extrato do Conta Azul (aba Importar).</div>'; return; }
+  const ultima = pub[0]?.dados;
+  if (!est) {
+    const max = ult[0].data; let fim = mesISO(max);
+    if (max !== fimDoMes(fim)) { const d = new Date(fim + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1); fim = d.toISOString().slice(0, 7); }
+    const d0 = new Date(fim + '-01T00:00:00Z'); d0.setUTCMonth(d0.getUTCMonth() - 11);
+    est = { ini: d0.toISOString().slice(0, 7), fim, n: ultima?.criancas || '' };
+  }
+  const p_ini = est.ini + '-01', p_fim = fimDoMes(est.fim);
+  fv.innerHTML = `<p class="sub">O site mostra a média mensal do período, dividida pelo número de crianças atendidas. Confira, ajuste o que estiver em “Outros” e publique.</p>
+  <div class="card"><div class="row"><label class="f">De<input type="month" id="ti" value="${est.ini}"></label><label class="f">Até<input type="month" id="tf" value="${est.fim}"></label>
+  <label class="f">Crianças atendidas (para dividir)<input type="number" min="1" id="tn" value="${esc(est.n)}" placeholder="${ativas?.count ? ativas.count + ' cadastradas ativas' : 'ex.: 120'}"></label></div>
+  <button class="btn sec" id="ta">Atualizar prévia</button></div><div id="tp"></div>`;
+  $('#ta').onclick = () => abaTransparencia(fv, { ini: $('#ti').value, fim: $('#tf').value, n: $('#tn').value });
+  const tp = $('#tp');
+  if (!est.n) { tp.innerHTML = `<div class="card"><b>Falta o número de crianças.</b><p class="sub">${ativas?.count ? `Há ${ativas.count} crianças ativas cadastradas no app. ` : ''}Informe quantas crianças o Gotas atende (sede e abrigo, se as despesas dos dois estiverem juntas) e clique em Atualizar prévia.</p></div>`; return; }
+  let pv; try { pv = await q(sb.rpc('gotas_transparencia_previa', { p_ini, p_fim, p_criancas: Number(est.n) })); } catch (x) { tp.innerHTML = ''; return falha(x); }
+  const [outros, cats] = await Promise.all([
+    todas(() => sb.from('gotas_despesas').select('id,data,categoria,descricao,fornecedor,valor').eq('classe', 'outros').gte('data', p_ini).lte('data', p_fim).order('data', { ascending: false })),
+    todas(() => sb.from('gotas_despesas').select('categoria,classe,valor').gte('data', p_ini).lte('data', p_fim)),
+  ]);
+  const porCat = {}; cats.forEach((c) => { const k = c.categoria || '(sem categoria)'; porCat[k] = porCat[k] || { total: 0, cls: {} }; porCat[k].total += Number(c.valor); porCat[k].cls[c.classe] = (porCat[k].cls[c.classe] || 0) + 1; });
+  const opCls = (sel, semOutros) => Object.entries(CLS).filter(([k]) => !semOutros || k !== 'outros').map(([k, [n]]) => `<option value="${k}" ${k === sel ? 'selected' : ''}>${n}</option>`).join('');
+  tp.innerHTML = `
+  <div class="card" style="background:#1f2350;color:#fff;margin-top:14px"><div style="letter-spacing:.18em;font-size:12px;color:#aab0ff;font-weight:700">PRÉVIA · PARA ONDE VAI A SUA DOAÇÃO</div>
+   <div style="font-size:46px;font-weight:800;line-height:1.1;margin:6px 0 14px">${brl(pv.custo_crianca_mes)} <small style="font-size:16px;font-weight:400;opacity:.8">/ criança / mês</small></div>
+   ${pv.classes.map((c) => `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between;font-weight:600"><span>${CLS[c.classe][0]}</span><span>${brl(c.por_crianca_mes)} · ${String(c.pct).replace('.', ',')}%</span></div><div style="height:10px;background:#ffffff1f;border-radius:9px;margin-top:6px"><div style="height:10px;width:${c.pct}%;background:${CLS[c.classe][1]};border-radius:9px"></div></div></div>`).join('')}
+   <p style="opacity:.7;font-size:13px;margin-top:12px">Média de ${pv.meses} meses (${dataBR(p_ini)} a ${dataBR(p_fim)}), ${pv.criancas} crianças. Custo total médio: ${brl(pv.custo_mensal)}/mês.</p>
+   <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center;margin-top:10px">${[[pv.refeicoes_mes ? Math.round(pv.refeicoes_mes) : '—', 'refeições no mês'], [pv.presenca_media != null ? pv.presenca_media + '%' : '—', 'presença média'], [pv.oficinas_mes || '—', 'oficinas no mês']].map(([v, l]) => `<div style="border:1px solid #ffffff2e;border-radius:16px;padding:12px"><b style="font-size:22px">${v}</b><div style="opacity:.75;font-size:13px">${l}</div></div>`).join('')}</div>
+   <p style="opacity:.6;font-size:12px;margin-top:8px">Os três números são do mês ${dataBR(pv.mes_indicadores).slice(3)}, tirados do que a equipe registra no app (cardápio, presença e atividades). Sem registro, o site mostra “—”.</p></div>
+  <div class="acoes" style="margin:12px 0"><button class="btn ok" id="tpub">Aprovar e publicar no site</button>${ultima ? `<span class="sub">No site hoje: ${brl(ultima.custo_crianca_mes)}/criança/mês, publicado em ${dataHora(pub[0].publicado_em)}.</span>` : '<span class="sub">Ainda não há nada publicado: o site mostra a divisão ilustrativa.</span>'}</div>
+  <h2>Outros (${outros.length}) ${outros.length ? '· ' + brl(outros.reduce((s, o) => s + Number(o.valor), 0)) : ''}</h2>
+  ${outros.length ? `<p class="sub">O sistema não teve certeza destas. Marque várias, escolha a categoria do site e reclassifique de uma vez. O que ficar aqui aparece como “Outros” no site.</p>
+  <div class="card"><div class="row" style="align-items:flex-end"><label class="f" style="margin:0">Mover os marcados para<select id="oc">${opCls('educacao', true)}</select></label>
+   <div style="flex:0 0 auto"><button class="btn" id="ob">Reclassificar marcados</button></div></div>
+   <label class="chk"><input type="checkbox" id="ol" checked> Ensinar o sistema: vale também para as próximas importações (todas as despesas da mesma categoria do Conta Azul)</label></div>
+  <div class="rolar"><table class="t"><tr><th><input type="checkbox" id="oa" title="Marcar todos"></th><th>Data</th><th>Categoria no Conta Azul</th><th>Descrição</th><th>Fornecedor</th><th style="text-align:right">Valor</th></tr>
+  ${outros.map((o) => `<tr><td><input type="checkbox" data-o="${o.id}" data-cat="${esc(o.categoria || '')}"></td><td>${dataBR(o.data)}</td><td>${esc(o.categoria || '—')}</td><td>${esc(o.descricao || '')}</td><td>${esc(o.fornecedor || '')}</td><td style="text-align:right">${brl(o.valor)}</td></tr>`).join('')}</table></div>` : '<div class="vazio">Nada em Outros. 👍</div>'}
+  <details style="margin-top:18px"><summary style="cursor:pointer;font-weight:700">Ver e corrigir a classificação por categoria do Conta Azul</summary>
+  <p class="sub">Mudou aqui, muda para todas as despesas daquela categoria, agora e nas próximas importações.</p>
+  <div class="rolar"><table class="t"><tr><th>Categoria no Conta Azul</th><th style="text-align:right">Total no período</th><th>Vai para</th></tr>
+  ${Object.entries(porCat).sort((a, b) => b[1].total - a[1].total).map(([k, v]) => { const atual = Object.entries(v.cls).sort((a, b) => b[1] - a[1])[0][0]; return `<tr><td>${esc(k)}</td><td style="text-align:right">${brl(v.total)}</td><td>${k === '(sem categoria)' ? CLS[atual][0] : `<select data-rc="${esc(k)}" style="padding:6px;border-radius:10px;border:1px solid var(--line)">${opCls(atual)}</select>`}</td></tr>`; }).join('')}</table></div></details>`;
+  const recarrega = () => abaTransparencia(fv, est);
+  $('#tpub').onclick = async () => {
+    if (outros.length && !confirm(`Ainda há ${outros.length} despesas em “Outros”. Publicar assim mesmo?`)) return;
+    if (!confirm(`Publicar no site: ${brl(pv.custo_crianca_mes)} por criança por mês?`)) return;
+    try { await q(sb.rpc('gotas_transparencia_publicar', { p_ini, p_fim, p_criancas: Number(est.n) })); toast('Publicado. O site já mostra os novos números.'); recarrega(); } catch (x) { falha(x); }
+  };
+  if ($('#oa')) $('#oa').onchange = (ev) => tp.querySelectorAll('[data-o]').forEach((c) => { c.checked = ev.target.checked; });
+  if ($('#ob')) $('#ob').onclick = async () => {
+    const marc = [...tp.querySelectorAll('[data-o]:checked')]; if (!marc.length) return toast('Marque pelo menos uma despesa.', true);
+    const cl = $('#oc').value;
+    try {
+      const semCat = marc.filter((c) => !c.dataset.cat).map((c) => c.dataset.o);
+      if ($('#ol').checked) { for (const cat of new Set(marc.map((c) => c.dataset.cat).filter(Boolean))) await q(sb.rpc('gotas_regra_classe', { p_categoria: cat, p_classe: cl })); }
+      const ids = $('#ol').checked ? semCat : marc.map((c) => c.dataset.o);
+      for (let i = 0; i < ids.length; i += 200) await q(sb.from('gotas_despesas').update({ classe: cl, classe_manual: true }).in('id', ids.slice(i, i + 200)));
+      toast(`${marc.length} despesas movidas para ${CLS[cl][0]}.`); recarrega();
+    } catch (x) { falha(x); }
+  };
+  tp.querySelectorAll('[data-rc]').forEach((s) => { s.onchange = async () => { try { const n = await q(sb.rpc('gotas_regra_classe', { p_categoria: s.dataset.rc, p_classe: s.value })); toast(`${n} despesas reclassificadas.`); recarrega(); } catch (x) { falha(x); } }; });
 }
