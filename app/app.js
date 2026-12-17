@@ -310,7 +310,7 @@ TELAS.cardapio = async (main) => {
 const SIM = 'bool';
 const ENT = {
   criancas: { t: 'gotas_criancas', nome: 'Crianças', ord: 'nome', lin: (r) => [r.nome, `${r.unidade === 'abrigo' ? 'Abrigo' : 'Sede'} · ${idade(r.nascimento)} anos${r.ativo === false ? ' · inativa' : ''}${r.apadrinhavel ? '' : ' · não apadrinhável'}`],
-    campos: [['nome', 'Nome completo', 'text', 1], ['familia_id', 'Família', 'fk:gotas_familias:nome_referencia'], ['nascimento', 'Nascimento', 'date'], ['unidade', 'Unidade', 'sel:sede=Sede,abrigo=Abrigo (não é apadrinhada)', 1], ['escola', 'Escola'], ['serie', 'Série'], ['turno', 'Turno na escola', 'sel:manhã,tarde,integral'],
+    campos: [['nome', 'Nome completo', 'text', 1], ['nascimento', 'Nascimento', 'date'], ['unidade', 'Unidade', 'sel:sede=Sede,abrigo=Abrigo (não é apadrinhada)', 1], ['escola', 'Escola'], ['serie', 'Série'], ['turno', 'Turno na escola', 'sel:manhã,tarde,integral'],
       ['interesses', 'Do que gosta (aparece para quem vai apadrinhar)', 'area'], ['alergias', 'Alergias', 'area'], ['restricoes_alimentares', 'Restrições alimentares', 'area'], ['saude_obs', 'Saúde (observações)', 'area'], ['apadrinhavel', 'Pode ser apadrinhada', SIM, 0, true], ['ativo', 'Frequenta o Gotas', SIM, 0, true], ['entrada', 'Entrou em', 'date'], ['saida', 'Saiu em', 'date']],
     links: (r) => [[`#/cadastros/apadrinhamentos/crianca_id=${r.id}`, 'Padrinhos desta criança']] },
   familias: { t: 'gotas_familias', nome: 'Famílias', ord: 'nome_referencia', lin: (r) => [r.nome_referencia, [r.bairro, r.telefone].filter(Boolean).join(' · ')],
@@ -670,7 +670,7 @@ async function fichaCrianca(main, id, aba) {
   const c = id ? await q(sb.from('gotas_criancas').select('*').eq('id', id).single()) : null;
   const abas = [['dados', 'Dados'], ['familia', 'Família'], ['resp', 'Responsáveis'], ['lgpd', 'Autorizações (LGPD e imagem)']];
   main.innerHTML = `<a class="voltar" href="#/cadastros/criancas">‹ Crianças</a><h1>${c ? esc(c.nome) : 'Nova criança'}</h1>
-  ${c ? `<div class="acoes" style="margin-bottom:14px">${abas.map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/cadastros/criancas/id=${id}/${k}">${l}</a>`).join('')}</div>` : '<p class="sub">Preencha os dados e salve. Depois você vincula a família, os responsáveis e as autorizações.</p>'}
+  <div class="acoes" style="margin-bottom:14px">${abas.map(([k, l]) => c ? `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/cadastros/criancas/id=${id}/${k}">${l}</a>` : `<span class="btn peq sec" style="opacity:${k === 'dados' ? 1 : .45};${k === 'dados' ? 'background:var(--navy,#232a5c);color:#fff' : ''};cursor:default">${l}</span>`).join('')}</div>${c ? '' : '<p class="sub">Salve os dados da criança para liberar as abas Família, Responsáveis e Autorizações.</p>'}
   <div id="fa"></div>`;
   const fa = $('#fa');
   if (!c || aba === 'dados') return formEnt(fa, 'criancas', id, {}, true);
