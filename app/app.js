@@ -38,10 +38,18 @@ const GESTAO = ['master', 'moderador', 'funcionario'], EQUIPE = [...GESTAO, 'pro
 
 // ---------- entrada ----------
 async function iniciar() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('token_hash') && qs.get('type') === 'recovery') { // link do e-mail "esqueci minha senha"
+    history.replaceState(null, '', location.pathname);
+    const { error } = await sb.auth.verifyOtp({ token_hash: qs.get('token_hash'), type: 'recovery' });
+    if (error) return telaLogin('Este link para criar nova senha expirou ou já foi usado. Peça outro em “Esqueci minha senha”.');
+    return telaCriarSenha('Crie a sua nova senha.');
+  }
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return telaLogin();
   try { EU = await q(sb.rpc('gotas_entrar')); } catch (e) { EU = null; }
   if (!EU) return telaSemAcesso(session.user?.email);
+  if (EU.trocar_senha) return telaCriarSenha('Este é o seu primeiro acesso (ou a senha foi trocada pelo responsável). Crie agora a sua senha pessoal.');
   if (!EQUIPE.includes(EU.papel)) return telaSemAcesso(session.user?.email, 'Este app é para a equipe. Padrinhos recebem o relatório por e-mail e WhatsApp.');
   montar();
 }
@@ -50,14 +58,44 @@ function telaLogin(msg) {
   <form id="fl"><label class="f">E-mail<input name="e" type="email" autocomplete="username" required></label>
   <label class="f">Senha<input name="s" type="password" autocomplete="current-password" required></label>
   <button class="btn" style="width:100%">Entrar</button></form>
-  <p class="sub" style="margin-top:14px">Esqueceu a senha? Peça ao responsável (master) uma senha nova.</p>
+  <p class="sub" style="margin-top:14px"><a href="#" id="esq">Esqueci minha senha</a></p>
   ${msg ? `<p class="tag no">${esc(msg)}</p>` : ''}
   <p class="sub" style="margin-top:24px"><a href="?demo=1">Conhecer o app com dados de exemplo</a></p></div>`;
+  $('#esq').onclick = (ev) => { ev.preventDefault(); telaEsqueci($('#fl').e.value.trim()); };
   $('#fl').onsubmit = async (ev) => {
     ev.preventDefault(); const f = ev.target; f.querySelector('button').disabled = true;
     const { error } = await sb.auth.signInWithPassword({ email: f.e.value.trim(), password: f.s.value });
     if (error) { f.querySelector('button').disabled = false; return toast(/invalid/i.test(error.message) ? 'E-mail ou senha incorretos.' : error.message, true); }
     iniciar();
+  };
+}
+function telaEsqueci(email) {
+  $('#app').innerHTML = `<div class="login"><div class="logo">🌼</div><h1>Esqueci minha senha</h1><p class="sub">Digite o seu e-mail. Se ele for da equipe do Gotas, você recebe em instantes um link para criar uma nova senha.</p>
+  <form id="fe"><label class="f">E-mail<input name="e" type="email" autocomplete="username" required value="${esc(email || '')}"></label><button class="btn" style="width:100%">Enviar link</button></form>
+  <p class="sub" style="margin-top:14px"><a href="#" id="vl">‹ Voltar para a entrada</a></p></div>`;
+  $('#vl').onclick = (ev) => { ev.preventDefault(); telaLogin(); };
+  $('#fe').onsubmit = async (ev) => {
+    ev.preventDefault(); const b = ev.target.querySelector('button'); b.disabled = true; b.textContent = 'Enviando…';
+    try { await sb.functions.invoke('gotas-admin', { body: { acao: 'esqueci', email: ev.target.e.value.trim() } }); } catch (_) { /* resposta é sempre a mesma */ }
+    $('#app').innerHTML = `<div class="login"><div class="logo">📬</div><h1>Confira o seu e-mail</h1><p class="sub">Se <b>${esc(ev.target.e.value.trim())}</b> for da equipe, enviamos um link para criar uma nova senha. Ele vale por 1 hora. Olhe também a caixa de spam.</p><button class="btn sec" id="vl2">Voltar para a entrada</button></div>`;
+    $('#vl2').onclick = () => telaLogin();
+  };
+}
+function telaCriarSenha(msg) {
+  $('#app').innerHTML = `<div class="login"><div class="logo">🔑</div><h1>Criar sua senha</h1><p class="sub">${esc(msg)}</p>
+  <form id="fs"><label class="f">Nova senha (mínimo 8 caracteres)<input name="s" type="password" minlength="8" autocomplete="new-password" required></label>
+  <label class="f">Repita a nova senha<input name="s2" type="password" minlength="8" autocomplete="new-password" required></label>
+  <button class="btn" style="width:100%">Salvar e entrar</button></form>
+  <p class="sub" style="margin-top:14px"><a href="#" id="sx">Sair</a></p></div>`;
+  $('#sx').onclick = async (ev) => { ev.preventDefault(); await sb.auth.signOut(); telaLogin(); };
+  $('#fs').onsubmit = async (ev) => {
+    ev.preventDefault(); const f = ev.target;
+    if (f.s.value !== f.s2.value) return toast('As duas senhas não são iguais.', true);
+    f.querySelector('button').disabled = true;
+    const { error } = await sb.auth.updateUser({ password: f.s.value });
+    if (error) { f.querySelector('button').disabled = false; return toast(/different|same/i.test(error.message) ? 'A nova senha precisa ser diferente da provisória.' : /weak|short|least/i.test(error.message) ? 'Senha fraca: use pelo menos 8 caracteres, misturando letras e números.' : error.message, true); }
+    await sb.rpc('gotas_senha_trocada');
+    toast('Senha criada. Bem-vindo(a)!'); iniciar();
   };
 }
 function telaSemAcesso(email, msg) {
@@ -436,15 +474,15 @@ async function chamaFn(nome, body) {
   return data;
 }
 async function telaEquipe(main) {
-  const [ps, mods] = await Promise.all([q(sb.from('gotas_perfis').select('id,nome,email,papel,telefone,ativo,user_id,modelo_id').order('nome')), q(sb.from('gotas_modelos_acesso').select('*').order('nome')).catch(() => [])]);
+  const [ps, mods] = await Promise.all([q(sb.from('gotas_perfis').select('id,nome,email,papel,telefone,ativo,user_id,modelo_id,trocar_senha').order('nome')), q(sb.from('gotas_modelos_acesso').select('*').order('nome')).catch(() => [])]);
   const opPapeis = (sel, semDoador) => Object.entries(PAPEL).filter(([k]) => !semDoador || !k.startsWith('doador')).map(([k, v]) => `<option value="${k}" ${sel === k ? 'selected' : ''}>${v}</option>`).join('') + mods.map((m) => `<option value="m:${m.id}" ${sel === 'm:' + m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('');
   const master = eh('master');
   main.innerHTML = `<a class="voltar" href="#/cadastros">‹ Cadastros</a><h1>Equipe e acessos</h1><p class="sub">Quem entra no app e o que cada um pode fazer. Só o master cria acessos e troca senhas.</p>
-  <div class="lista">${ps.map((p) => `<div class="item" style="cursor:default" data-id="${p.id}"><div class="t"><b>${esc(p.nome)}</b><span>${esc(p.email)} · ${esc(mods.find((m) => m.id === p.modelo_id)?.nome || PAPEL[p.papel])}${p.ativo ? '' : ' · <span class="tag no">desativado</span>'}${p.user_id ? '' : ' · <span class="tag wa">ainda não entrou</span>'}</span></div>
+  <div class="lista">${ps.map((p) => `<div class="item" style="cursor:default" data-id="${p.id}"><div class="t"><b>${esc(p.nome)}</b><span>${esc(p.email)} · ${esc(mods.find((m) => m.id === p.modelo_id)?.nome || PAPEL[p.papel])}${p.ativo ? '' : ' · <span class="tag no">desativado</span>'}${p.trocar_senha ? ' · <span class="tag wa">ainda não criou a senha</span>' : ''}</span></div>
    ${master ? `<select data-papel style="padding:6px;border-radius:10px;border:1px solid var(--line)">${opPapeis(p.modelo_id ? 'm:' + p.modelo_id : p.papel)}</select><button class="btn sec peq" data-senha>Nova senha</button><button class="btn ${p.ativo ? 'del' : 'sec'} peq" data-at="${p.ativo ? 'desativar' : 'ativar'}">${p.ativo ? 'Desativar' : 'Ativar'}</button>` : ''}</div>`).join('')}</div>
   ${master ? `<h2>Novo acesso</h2><form class="card" id="na"><div class="row"><label class="f">Nome<input name="nome" required></label><label class="f">E-mail<input name="email" type="email" required></label></div>
   <div class="row"><label class="f">Papel<select name="papel">${opPapeis('professor', true)}</select></label><label class="f">WhatsApp<input name="telefone" type="tel"></label></div>
-  <label class="f">Senha provisória (mín. 8; passe para a pessoa e peça para trocar em Minha conta)<input name="senha" type="text" minlength="8" required autocomplete="off"></label>
+  <label class="f">Senha provisória (mín. 8). Vai por e-mail para a pessoa, que cria a dela no primeiro acesso<input name="senha" type="text" minlength="8" required autocomplete="off"></label>
   <p class="sub"><b>Professor e voluntário:</b> presença, atividades, fotos e cardápio. <b>Moderador:</b> também aprova fotos e cuida dos cadastros. <b>Funcionário:</b> cadastros e financeiro. <b>Master:</b> tudo, inclusive acessos.</p>
   <button class="btn ok">Criar acesso</button></form>
   <h2>Perfis de acesso (papéis)</h2><p class="sub">Crie perfis com nome próprio (ex.: Nutricionista, Fotógrafo) escolhendo em quais telas do app ele entra. Eles aparecem na lista de papéis acima.</p>
@@ -454,13 +492,13 @@ async function telaEquipe(main) {
   <div class="f">Telas que ele vê (Início e Minha conta sempre aparecem)${ABAS.filter((a) => !['inicio', 'conta'].includes(a[0])).map((a) => `<label class="chk"><input type="checkbox" data-aba="${a[0]}"> ${a[1]}</label>`).join('')}</div>
   <p class="sub">O nível escolhido limita de verdade o que a pessoa acessa; as telas marcadas só reduzem o que ela enxerga dentro desse limite.</p><button class="btn ok">Criar perfil</button></form>` : ''}`;
   if (!master) return;
-  $('#na').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; try { await chamaFn('gotas-admin', { acao: 'criar', nome: f.nome.value, email: f.email.value, papel: (mods.find((m) => 'm:' + m.id === f.papel.value)?.base) || f.papel.value, telefone: f.telefone.value || null, senha: f.senha.value }); if (f.papel.value.startsWith('m:')) await q(sb.from('gotas_perfis').update({ modelo_id: f.papel.value.slice(2) }).eq('email', f.email.value.trim().toLowerCase())); toast('Acesso criado. Passe o e-mail e a senha provisória para a pessoa.'); limpaCache(); rota(); } catch (x) { falha(x); } };
+  $('#na').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; try { const r = await chamaFn('gotas-admin', { acao: 'criar', nome: f.nome.value, email: f.email.value, papel: (mods.find((m) => 'm:' + m.id === f.papel.value)?.base) || f.papel.value, telefone: f.telefone.value || null, senha: f.senha.value }); if (f.papel.value.startsWith('m:')) await q(sb.from('gotas_perfis').update({ modelo_id: f.papel.value.slice(2) }).eq('email', f.email.value.trim().toLowerCase())); toast(r.email_enviado ? 'Acesso criado. A pessoa recebeu um e-mail com as instruções.' : 'Acesso criado, mas o e-mail não saiu (' + (r.email_erro || 'erro') + '). Passe o e-mail e a senha provisória para ela.', !r.email_enviado); limpaCache(); rota(); } catch (x) { falha(x); } };
   $('#nm').onsubmit = async (ev) => { ev.preventDefault(); const f = ev.target; try { await q(sb.from('gotas_modelos_acesso').insert({ nome: f.nome.value.trim(), base: f.base.value, abas: [...f.querySelectorAll('[data-aba]:checked')].map((o) => o.dataset.aba) })); toast('Perfil criado.'); rota(); } catch (x) { falha(x); } };
   document.querySelectorAll('[data-mx]').forEach((b) => { b.onclick = async () => { if (!confirm('Excluir este perfil? Quem o usa volta ao nível de acesso base.')) return; try { await q(sb.from('gotas_modelos_acesso').delete().eq('id', b.closest('[data-mid]').dataset.mid)); rota(); } catch (x) { falha(x); } }; });
   main.querySelector('.lista').onclick = async (ev) => {
     const b = ev.target.closest('button'); if (!b) return; const id = b.closest('[data-id]').dataset.id;
     try {
-      if ('senha' in b.dataset) { const s = prompt('Nova senha provisória (mínimo 8 caracteres):'); if (!s) return; await chamaFn('gotas-admin', { acao: 'senha', perfil_id: id, senha: s }); toast('Senha trocada.'); }
+      if ('senha' in b.dataset) { const pp = ps.find((x) => x.id === id), eu = pp.id === EU.id; const s = prompt(eu ? 'Sua nova senha (mínimo 8 caracteres):' : `Nova senha provisória para ${pp.nome} (mínimo 8 caracteres). Ela vai por e-mail para ${pp.email}, que cria a própria senha ao entrar:`); if (!s) return; const r = await chamaFn('gotas-admin', { acao: 'senha', perfil_id: id, senha: s, boas_vindas: !!pp.trocar_senha }); toast(eu ? 'Senha trocada.' : r.email_enviado ? `Senha provisória enviada por e-mail para ${pp.email}.` : 'Senha trocada, mas o e-mail não saiu (' + (r.email_erro || 'erro') + '). Passe a senha para a pessoa.', !eu && !r.email_enviado); rota(); }
       if (b.dataset.at) { if (!confirm(`${b.dataset.at === 'desativar' ? 'Desativar' : 'Ativar'} este acesso?`)) return; await chamaFn('gotas-admin', { acao: b.dataset.at, perfil_id: id }); toast('Feito.'); rota(); }
     } catch (x) { falha(x); }
   };
