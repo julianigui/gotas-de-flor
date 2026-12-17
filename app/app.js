@@ -775,7 +775,7 @@ async function abaLgpd(fa, c) {
     try {
       let path = null;
       if (f.arq.files[0]) { const file = f.arq.files[0]; path = `${c.id}/${uuid()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`; await q(sb.storage.from('gotas-termos').upload(path, file)); }
-      await q(sb.from('gotas_consentimentos').insert(fins.map((fin) => ({ crianca_id: c.id, finalidade: fin, concedido: f.concedido.checked, responsavel_nome: f.responsavel_nome.value.trim(), responsavel_parentesco: f.responsavel_parentesco.value.trim() || null, data_assinatura: f.data_assinatura.value || null, documento_path: path })));
+      await q(sb.from('gotas_consentimentos').insert(fins.map((fin) => ({ crianca_id: c.id, finalidade: fin, concedido: f.concedido.checked, responsavel_nome: f.responsavel_nome.value.trim(), responsavel_parentesco: f.responsavel_parentesco.value.trim() || null, data_assinatura: f.data_assinatura.value || null, documento_path: path }))));
       limpaCache(); toast('Autorização registrada.'); rota();
     } catch (x) { falha(x); }
   };
