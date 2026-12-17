@@ -30,7 +30,7 @@ function falha(e) {
 async function q(p) { const { data, error } = await p; if (error) throw error; return data; }
 const PAPEL = { master: 'Master', moderador: 'Moderador(a)', funcionario: 'Funcionário(a)', professor: 'Professor(a)', voluntario: 'Voluntário(a)', doador_pf: 'Doador PF', doador_pj: 'Doador PJ' };
 const TIPO_REF = { cafe: 'Café da manhã', almoco: 'Almoço', lanche: 'Lanche', jantar: 'Jantar' };
-const FIN = { uso_interno: 'Uso interno (registro no sistema)', relatorio_padrinho: 'Fotos e relatório para padrinhos', site_redes: 'Fotos no site e redes sociais', apadrinhamento_site: 'Aparecer na lista de apadrinhamento do site' };
+const FIN = { uso_interno: 'Somente para uso interno', relatorio_padrinho: 'Fotos e relatório para padrinhos', site_redes: 'Fotos no site e redes sociais', apadrinhamento_site: 'Aparecer na lista de apadrinhamento do site' };
 
 let EU = null; // perfil logado
 const eh = (...p) => EU && p.includes(EU.papel);
@@ -746,7 +746,7 @@ async function abaLgpd(fa, c) {
   fa.innerHTML = `<p class="sub">Cada autorização fica registrada com quem assinou. Para mudar, lance uma nova (a mais recente vale) ou marque a antiga como revogada.</p>
   <div class="lista">${rs.map((r) => `<div class="item" style="cursor:default" data-id="${r.id}"><div class="t"><b>${esc(FIN[r.finalidade] || r.finalidade)}</b><span>${r.concedido ? '✔ autorizado' : '✖ não autorizado'}${r.revogado_em ? ' · REVOGADO' : ''} · ${esc(r.responsavel_nome)} · ${dataBR(r.data_assinatura || r.registrado_em)}${r.documento_path ? ' · <a href="#" data-ver="' + esc(r.documento_path) + '">ver termo</a>' : ''}</span></div>${r.revogado_em ? '' : '<button class="btn sec peq" data-rev>Revogar</button>'}</div>`).join('') || '<div class="vazio">Nenhuma autorização lançada.</div>'}</div>
   <form class="card" id="ln"><b>Lançar autorização</b>
-  <label class="f">Para quê<select name="finalidade" required>${Object.entries(FIN).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('')}</select></label>
+  <div class="f" id="lf">Para quê (marque quantas a família autorizou)${Object.entries(FIN).map(([k, v]) => `<label class="chk"><input type="checkbox" data-fin="${k}" ${k === 'uso_interno' ? 'checked' : ''}> ${esc(v)}</label>`).join('')}</div>
   <label class="chk"><input type="checkbox" name="concedido" checked> A família autorizou</label>
   <div class="row"><label class="f">Quem assinou<input name="responsavel_nome" list="lq" required><datalist id="lq">${quem.map((p) => `<option value="${esc(p.nome)}">`).join('')}</datalist></label><label class="f">Parentesco<input name="responsavel_parentesco"></label></div>
   <div class="row"><label class="f">Data da assinatura<input name="data_assinatura" type="date" value="${new Date().toISOString().slice(0, 10)}"></label><label class="f">Termo assinado (foto ou PDF)<input name="arq" type="file" accept="image/*,application/pdf"></label></div>
@@ -757,12 +757,15 @@ async function abaLgpd(fa, c) {
     if (!confirm('Marcar esta autorização como revogada?')) return;
     try { await q(sb.from('gotas_consentimentos').update({ revogado_em: new Date().toISOString() }).eq('id', b.closest('[data-id]').dataset.id)); limpaCache(); rota(); } catch (x) { falha(x); }
   };
+  $('#lf').onchange = (ev) => { const i = ev.target; if (!i.dataset.fin) return; if (i.checked) document.querySelectorAll('#lf [data-fin]').forEach((o) => { if (o !== i && ((i.dataset.fin === 'uso_interno') || o.dataset.fin === 'uso_interno')) o.checked = false; }); };
   $('#ln').onsubmit = async (ev) => {
     ev.preventDefault(); const f = ev.target.elements;
+    const fins = [...document.querySelectorAll('#lf [data-fin]:checked')].map((o) => o.dataset.fin);
+    if (!fins.length) return toast('Marque pelo menos uma finalidade.', true);
     try {
       let path = null;
       if (f.arq.files[0]) { const file = f.arq.files[0]; path = `${c.id}/${uuid()}.${(file.name.split('.').pop() || 'jpg').toLowerCase()}`; await q(sb.storage.from('gotas-termos').upload(path, file)); }
-      await q(sb.from('gotas_consentimentos').insert({ crianca_id: c.id, finalidade: f.finalidade.value, concedido: f.concedido.checked, responsavel_nome: f.responsavel_nome.value.trim(), responsavel_parentesco: f.responsavel_parentesco.value.trim() || null, data_assinatura: f.data_assinatura.value || null, documento_path: path }));
+      await q(sb.from('gotas_consentimentos').insert(fins.map((fin) => ({ crianca_id: c.id, finalidade: fin, concedido: f.concedido.checked, responsavel_nome: f.responsavel_nome.value.trim(), responsavel_parentesco: f.responsavel_parentesco.value.trim() || null, data_assinatura: f.data_assinatura.value || null, documento_path: path })));
       limpaCache(); toast('Autorização registrada.'); rota();
     } catch (x) { falha(x); }
   };
