@@ -7,7 +7,9 @@
   var ls=function(k,v){try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
   var vis=ls('gotas_vid');if(!vis){vis=uid();ls('gotas_vid',vis)}
   var cl={};var clique=function(k){cl[k]=(cl[k]||0)+1};
+  var slug=function(s){return String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')};
   var rotaPlano=[['amigo',/amigo/i],['padrinho',/apadrinhar/i],['empresa',/empresa/i]];
+  var sgn=document.querySelector('#voluntariado .signup');if(sgn)sgn.remove();
   document.querySelectorAll('#como-ajudar .plan a.go').forEach(function(a){rotaPlano.forEach(function(r){if(r[1].test(a.textContent)&&!(r[0]==='amigo'&&/empresa/i.test(a.textContent)))a.setAttribute('href','#doar-'+r[0])})});
 
   /* cards de números: estrutura montada já (os efeitos leem os cards ao carregar), valores chegam do sistema */
@@ -34,7 +36,7 @@
   var needs=document.querySelector('#voluntariado .needs');
   if(needs){fetch(SB+'/rest/v1/gotas_vagas?select=titulo,descricao,emoji,urgente&aberta=eq.true&order=ordem',{headers:H}).then(function(r){return r.ok?r.json():null}).then(function(v){
     if(!v||!v.length)return;
-    needs.innerHTML=v.map(function(x){return '<div class="need reveal in"><span class="em">'+esc(x.emoji||'🤝')+'</span><div><b>'+esc(x.titulo)+'</b><span>'+esc(x.descricao)+'</span><span class="urg'+(x.urgente?'':' ok')+'">'+(x.urgente?'Urgente':'Aberta')+'</span></div></div>'}).join('');
+    needs.innerHTML=v.map(function(x){return '<a class="need reveal in" href="#vaga-'+slug(x.titulo)+'" style="text-decoration:none;color:inherit;cursor:pointer"><span class="em">'+esc(x.emoji||'🤝')+'</span><div><b>'+esc(x.titulo)+'</b><span>'+esc(x.descricao)+'</span><span class="urg'+(x.urgente?'':' ok')+'">'+(x.urgente?'Urgente':'Aberta')+'</span> <span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>'}).join('')+'<a class="need reveal in" href="#vaga-outra" style="text-decoration:none;color:inherit;cursor:pointer;border-style:dashed"><span class="em">🤝</span><div><b>Não achei a minha área</b><span>Conte o que você sabe fazer e a equipe encontra um lugar para você.</span><span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>';
     var nota=needs.nextElementSibling;if(nota&&/exemplo/i.test(nota.textContent))nota.remove();
     var ar=document.getElementById('area');if(ar&&!document.querySelector('#tabs button[data-t="d"].on'))ar.innerHTML=v.map(function(x){return '<option>'+esc(x.titulo)+'</option>'}).join('')+'<option>Outra</option>';
     window.__gotasVagas=v;
@@ -164,17 +166,111 @@
     }).catch(function(){bt.disabled=false;resumo();mostraErro(er,'Sem conexão. Tente de novo ou fale pelo WhatsApp.')});
   }
   function mostraErro(er,t){er.textContent=t;er.style.display='block';er.scrollIntoView({behavior:'smooth',block:'center'})}
-  function fecha(){gd.classList.remove('on');document.documentElement.style.overflow='';var c=document.getElementById('como-ajudar');if(/^#doar-/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search+'#como-ajudar')}if(c)c.scrollIntoView()}
+  function fecha(){gd.classList.remove('on');document.documentElement.style.overflow='';var vg=/^#vaga-/.test(location.hash),c=document.getElementById(vg?'voluntariado':'como-ajudar');if(/^#(doar|vaga)-/.test(location.hash)){history.replaceState(null,'',location.pathname+location.search+(vg?'#voluntariado':'#como-ajudar'))}if(c)c.scrollIntoView()}
   gd.addEventListener('click',function(e){if(e.target.closest('[data-x]'))fecha()});
   addEventListener('keydown',function(e){if(e.key==='Escape'&&gd.classList.contains('on'))fecha()});
-  function rota(){var m=location.hash.match(/^#doar-(amigo|padrinho|empresa)$/);if(!m){if(gd.classList.contains('on'))fecha();return}
+  function rota(){var mv=location.hash.match(/^#vaga-([a-z0-9-]+)$/);if(mv){abreVaga(mv[1]);return}var m=location.hash.match(/^#doar-(amigo|padrinho|empresa)$/);if(!m){if(gd.classList.contains('on'))fecha();return}
     if(m[1]==='amigo'){var on=document.querySelector('#amigo button.on');if(on)DO.amigo=+on.textContent.replace(/\D/g,'')||100}
     if(m[1]==='padrinho'&&KIDS===null){var t=setInterval(function(){if(KIDS!==null){clearInterval(t);abre('padrinho')}},150);setTimeout(function(){clearInterval(t);if(KIDS===null){KIDS=[];abre('padrinho')}},4000);return}
     abre(m[1])}
   addEventListener('hashchange',rota);
-  document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#doar-"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();rota()}});
-  if(/^#doar-/.test(location.hash))setTimeout(rota,300);
+  document.addEventListener('click',function(e){var a=e.target.closest('a[href^="#doar-"],a[href^="#vaga-"]');if(a&&a.getAttribute('href')===location.hash){e.preventDefault();rota()}});
+  if(/^#(doar|vaga)-/.test(location.hash))setTimeout(rota,300);
   if(!plans)KIDS=[];
+
+  /* candidatura a uma vaga: #vaga-<nome> */
+  (function(){var st=document.createElement('style');st.textContent=
+    '#gdoar .vg{display:flex;gap:16px;align-items:center}#gdoar .vg .em{font-size:38px}#gdoar .vg b{font-size:20px;color:var(--navy)}#gdoar .vg p{margin:4px 0 0;color:var(--muted);font-size:14px;line-height:1.5}'+
+    '#gdoar .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}#gdoar .chips button{border:2px solid #e3e6f1;background:#fff;border-radius:99px;padding:10px 16px;font:600 13px Montserrat,Arial,sans-serif;color:var(--navy);cursor:pointer;transition:.15s}#gdoar .chips button.on{border-color:var(--teal);background:#eef9f8;color:#17605e}'+
+    '#gdoar .sub{font-size:12px;font-weight:700;color:var(--muted);margin:18px 0 8px;letter-spacing:.04em}'+
+    '#gdoar .gr{display:grid;grid-template-columns:78px repeat(7,1fr);gap:6px;user-select:none;touch-action:manipulation}#gdoar .gr .h{font-size:12px;font-weight:800;color:var(--navy);text-align:center;padding:4px 0}#gdoar .gr .r{font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center}'+
+    '#gdoar .gr .c{height:44px;border-radius:12px;border:2px solid #e3e6f1;background:#fff;cursor:pointer;transition:.12s;padding:0}#gdoar .gr .c:hover{border-color:var(--aqua)}#gdoar .gr .c.on{background:var(--teal);border-color:var(--teal);box-shadow:0 4px 12px rgba(31,143,140,.3)}'+
+    '#gdoar .dica{font-size:12.5px;color:var(--muted);margin:12px 0 0;line-height:1.5}#gdoar .qk{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}#gdoar .qk button{border:0;background:#eef0f7;border-radius:99px;padding:7px 13px;font:600 12px Montserrat,Arial,sans-serif;color:var(--navy);cursor:pointer}'+
+    '#gdoar .step{display:inline-flex;align-items:center;gap:14px;background:#f2f4fa;border-radius:99px;padding:6px}#gdoar .step button{width:40px;height:40px;border-radius:50%;border:0;background:#fff;font:700 20px Montserrat,Arial,sans-serif;color:var(--navy);cursor:pointer}#gdoar .step b{min-width:90px;text-align:center;color:var(--navy);font-size:15px}'+
+    '@media(max-width:600px){#gdoar .gr{grid-template-columns:54px repeat(7,1fr);gap:4px}#gdoar .gr .c{height:40px;border-radius:9px}}';
+    document.head.appendChild(st)})();
+  var DIAS=[['seg','Seg'],['ter','Ter'],['qua','Qua'],['qui','Qui'],['sex','Sex'],['sab','Sáb'],['dom','Dom']], PER=[['m','Manhã'],['t','Tarde'],['n','Noite']];
+  var DIAN={seg:'seg',ter:'ter',qua:'qua',qui:'qui',sex:'sex',sab:'sáb',dom:'dom'}, PERN={m:'manhã',t:'tarde',n:'noite'};
+  var FREQ=[['semana','Toda semana'],['quinzena','A cada 15 dias'],['mes','Uma vez por mês'],['pontual','Só em eventos e mutirões']];
+  function abreVaga(sl){
+    var lista=window.__gotasVagas||[], v=lista.filter(function(x){return slug(x.titulo)===sl})[0];
+    if(!v&&sl!=='outra'&&!window.__gotasVagas){var t0=window.__vt=(window.__vt||0)+1;if(t0<30){setTimeout(function(){if(/^#vaga-/.test(location.hash))abreVaga(sl)},150);return}}
+    if(!v)v={titulo:'Quero ajudar onde for preciso',descricao:'Conte o que você sabe fazer e a equipe encontra o melhor lugar para você.',emoji:'🤝'};
+    var S={freq:'semana',g:{},sem:[],tempo:'2 horas',mod:'presencial',vem:0};
+    gi.innerHTML='<div class="hd"><span class="ic" style="background:#e6f6f7">'+esc(v.emoji||'🤝')+'</span><h2>Seja <b>voluntário(a)</b></h2><p>Falta pouco! Diga quando você pode e deixe seus dados. A equipe do Gotas entra em contato para combinar o primeiro dia.</p></div>'+
+    '<div class="card"><h4>Sua vaga</h4><div class="vg"><span class="em">'+esc(v.emoji||'🤝')+'</span><div><b>'+esc(v.titulo)+'</b><p>'+esc(v.descricao)+'</p></div></div></div>'+
+    '<div class="card"><h4>1. Quando você pode ajudar</h4><div class="sub" style="margin-top:0">Com que frequência?</div><div class="chips" data-k="freq">'+FREQ.map(function(f,i){return '<button type="button" data-v="'+f[0]+'"'+(i?'':' class="on"')+'>'+f[1]+'</button>'}).join('')+'</div>'+
+    '<div class="sub" data-t="gr">Toque nos dias e períodos em que você costuma poder <span class="dsm">(toda semana)</span></div><div class="gr" data-t="gr"><span></span>'+DIAS.map(function(d){return '<span class="h">'+d[1]+'</span>'}).join('')+
+      PER.map(function(p){return '<span class="r">'+p[1]+'</span>'+DIAS.map(function(d){return '<button type="button" class="c" data-d="'+d[0]+'" data-p="'+p[0]+'" aria-label="'+d[1]+' '+p[1]+'"></button>'}).join('')}).join('')+'</div>'+
+    '<div class="qk" data-t="gr"><button type="button" data-q="util">Dias úteis</button><button type="button" data-q="fim">Fins de semana</button><button type="button" data-q="tudo">Qualquer horário</button><button type="button" data-q="limpa">Limpar</button></div>'+
+    '<div data-t="sem" style="display:none"><div class="sub">Em quais semanas do mês?</div><div class="chips" data-k="sem"><button type="button" data-v="1">1ª semana</button><button type="button" data-v="2">2ª semana</button><button type="button" data-v="3">3ª semana</button><button type="button" data-v="4">4ª semana</button></div></div>'+
+    '<div class="sub">Quanto tempo por vez?</div><div class="chips" data-k="tempo">'+['1 hora','2 horas','3 horas','Meio período','O dia todo'].map(function(t){return '<button type="button" data-v="'+t+'"'+(t==='2 horas'?' class="on"':'')+'>'+t+'</button>'}).join('')+'</div>'+
+    '<p class="dica">Sem pressa e sem compromisso fixo: a equipe confirma o melhor horário com você.</p></div>'+
+    '<div class="card"><h4>2. Como você prefere ajudar</h4><div class="chips" data-k="mod"><button type="button" data-v="presencial" class="on">🏠 Presencial</button><button type="button" data-v="online">💻 Online</button><button type="button" data-v="ambos">Tanto faz</button></div>'+
+    '<div class="sub">Você vem…</div><div class="chips" data-k="vem0"><button type="button" data-v="0" class="on">Sozinho(a)</button><button type="button" data-v="1">Com mais gente</button></div>'+
+    '<div data-t="vem" style="display:none"><div class="sub">Quantas pessoas vêm com você?</div><div class="step"><button type="button" data-s="-1" aria-label="Menos">−</button><b></b><button type="button" data-s="1" aria-label="Mais">+</button></div></div></div>'+
+    '<div class="card"><h4>3. Seus dados</h4><form novalidate><label class="f full">Nome completo<input name="nome" required maxlength="120" autocomplete="name"></label>'+
+    '<label class="f">E-mail<input name="email" type="email" required maxlength="160" autocomplete="email"></label><label class="f">WhatsApp<input name="telefone" type="tel" maxlength="20" autocomplete="tel" placeholder="(11) 90000-0000"></label>'+
+    '<label class="f full">Empresa ou grupo <span style="font-weight:500">(opcional)</span><input name="empresa" maxlength="160"></label>'+
+    '<textarea name="mensagem" class="full" rows="2" maxlength="600" placeholder="Quer contar algo sobre você ou sua experiência? (opcional)"></textarea>'+
+    '<label class="ok2 full"><input type="checkbox" required> <span>Autorizo o Gotas de Flor com Amor a usar estes dados para entrar em contato sobre voluntariado, conforme a LGPD. Posso pedir a exclusão a qualquer momento.</span></label>'+
+    '<div class="resumo"></div><div class="er"></div><button class="enviar">Quero ser voluntário(a)</button></form></div>';
+    var sub=function(sel){return gi.querySelectorAll(sel)};
+    var resumoTxt=function(){
+      var fr=FREQ.filter(function(f){return f[0]===S.freq})[0][1], partes=[fr];
+      if(S.freq!=='pontual'){
+        var dd=DIAS.map(function(d){var ps=PER.filter(function(p){return S.g[d[0]+p[0]]}).map(function(p){return PERN[p[0]]});return ps.length?DIAN[d[0]]+' ('+ps.join(', ')+')':''}).filter(Boolean);
+        if(dd.length)partes.push(dd.join(', '));
+        if(S.freq==='mes'&&S.sem.length)partes.push('semanas '+S.sem.join('ª, ')+'ª');
+        partes.push(S.tempo.toLowerCase()+' por vez');
+      }
+      partes.push({presencial:'presencial',online:'online',ambos:'presencial ou online'}[S.mod]);
+      partes.push(S.vem>0?'vem com mais '+S.vem+(S.vem>1?' pessoas':' pessoa'):'vem sozinho(a)');
+      return partes.join(' · ');
+    };
+    function refresca(){
+      var pont=S.freq==='pontual';
+      sub('[data-t="gr"]').forEach(function(e){e.style.display=pont?'none':(e.classList.contains('gr')?'grid':e.classList.contains('qk')?'flex':'block')});
+      sub('[data-t="sem"]')[0].style.display=S.freq==='mes'?'block':'none';
+      sub('.dsm')[0].textContent={semana:'(toda semana)',quinzena:'(a cada 15 dias)',mes:'(uma vez por mês)'}[S.freq]||'';
+      sub('[data-d]').forEach(function(c){c.classList.toggle('on',!!S.g[c.dataset.d+c.dataset.p])});
+      sub('[data-t="vem"]')[0].style.display=S.vem>0?'block':'none';
+      sub('[data-t="vem"] b')[0].textContent=S.vem+(S.vem===1?' pessoa':' pessoas');
+      sub('.resumo')[0].innerHTML='<b>Sua disponibilidade:</b> '+esc(resumoTxt());
+    }
+    function chips(k,fn){sub('.chips[data-k="'+k+'"] button').forEach(function(b){b.onclick=function(){fn(b.dataset.v,b);if(k!=='sem')sub('.chips[data-k="'+k+'"] button').forEach(function(x){x.classList.toggle('on',x===b)});refresca()}})}
+    chips('freq',function(x){S.freq=x});chips('tempo',function(x){S.tempo=x});chips('mod',function(x){S.mod=x});
+    chips('vem0',function(x){S.vem=+x?Math.max(S.vem,1):0});
+    chips('sem',function(x,b){var n=+x,i=S.sem.indexOf(n);if(i<0)S.sem.push(n);else S.sem.splice(i,1);S.sem.sort();b.classList.toggle('on',i<0)});
+    sub('[data-s]').forEach(function(b){b.onclick=function(){S.vem=Math.max(1,Math.min(50,S.vem+(+b.dataset.s)));refresca()}});
+    var down=null;
+    sub('[data-d]').forEach(function(c){
+      var k=c.dataset.d+c.dataset.p;
+      c.onpointerdown=function(e){e.preventDefault();down=!S.g[k];S.g[k]=down;refresca();try{c.releasePointerCapture(e.pointerId)}catch(_){}};
+      c.onpointerenter=function(){if(down===null)return;S.g[k]=down;refresca()};
+    });
+    addEventListener('pointerup',function(){down=null});
+    sub('[data-q]').forEach(function(b){b.onclick=function(){
+      var q=b.dataset.q;S.g={};
+      DIAS.forEach(function(d,i){PER.forEach(function(p){if(q==='tudo'||(q==='util'&&i<5)||(q==='fim'&&i>=5))S.g[d[0]+p[0]]=true})});refresca()}});
+    var f=sub('form')[0],bt=f.querySelector('.enviar'),er=f.querySelector('.er');
+    f.onsubmit=function(e){e.preventDefault();er.style.display='none';
+      var val=function(n){return(f.elements[n].value||'').trim()};
+      if(val('nome').length<3||!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(val('email')))return mostraErro(er,'Preencha o nome e um e-mail válido.');
+      if(!f.querySelector('input[type=checkbox]').checked)return mostraErro(er,'Marque a autorização para continuarmos.');
+      var grade={};DIAS.forEach(function(d){var ps=PER.filter(function(p){return S.g[d[0]+p[0]]}).map(function(p){return p[0]}).join('');if(ps)grade[d[0]]=ps});
+      if(S.freq==='pontual')grade={};if(S.freq==='mes'&&S.sem.length)grade.semanas=S.sem.join('');
+      var p={tipo:'voluntario',pessoa:'PF',nome:val('nome'),email:val('email'),telefone:val('telefone'),empresa:val('empresa'),vaga:v.titulo,interesse:v.titulo,
+        mensagem:val('mensagem'),disponibilidade:resumoTxt(),modalidade:S.mod,frequencia:S.freq,acompanhantes:String(S.vem),tempo:S.freq==='pontual'?'':S.tempo,grade:grade};
+      bt.disabled=true;bt.textContent='Enviando…';
+      rpc('gotas_cadastro_site',{p:p}).then(function(r){return r.json()}).then(function(j){
+        if(!j||!j.ok){bt.disabled=false;bt.textContent='Quero ser voluntário(a)';return mostraErro(er,(j&&j.erro)||'Não deu certo. Tente de novo ou fale pelo WhatsApp.')}
+        clique('cadastro');clique('voluntario_'+slug(v.titulo));
+        gi.innerHTML='<div class="fim"><div class="big">🌼</div><h2>Obrigado, <b>'+esc(p.nome.split(' ')[0])+'</b>!</h2><p style="color:var(--muted);line-height:1.7;font-size:15px">Recebemos a sua candidatura para <b>'+esc(v.titulo)+'</b>. A equipe do Gotas vai falar com você em breve, pelo WhatsApp ou e-mail, para combinar o primeiro dia.</p><p style="margin-top:26px"><button type="button" class="vt" data-x>Voltar ao site</button></p></div>';gd.scrollTop=0;
+      }).catch(function(){bt.disabled=false;bt.textContent='Quero ser voluntário(a)';mostraErro(er,'Sem conexão. Tente de novo ou fale pelo WhatsApp.')});
+    };
+    refresca();gd.classList.add('on');gd.scrollTop=0;document.documentElement.style.overflow='hidden';clique('vaga_'+slug(v.titulo));
+  }
 
   /* cadastro do site -> sistema */
   if(form){
