@@ -564,9 +564,30 @@ TELAS.site = async (main, [aba = 'cadastros']) => {
 
 // ---------- FINANCEIRO ----------
 const MAPA = {
+  doadores: [['nome', 'Nome', 1, /^nome|raz[aã]o|cliente/i], ['email', 'E-mail', 0, /e-?mail/i], ['documento', 'CPF/CNPJ', 0, /cpf|cnpj|documento/i], ['telefone', 'Telefone', 0, /telefone|celular|fone/i], ['tipo', 'Tipo de pessoa (PF/PJ)', 0, /tipo.*pessoa|^tipo$/i], ['valor', 'Valor da doação', 0, /valor/i], ['dia', 'Dia da cobrança', 0, /^dia|vencimento/i], ['id', 'Código no Conta Azul', 0, /^id$|c[oó]digo|ca_pessoa/i]],
   despesas: [['data', 'Data', 1, /data.*(pag|venc|compet)|^data$/i], ['valor', 'Valor', 1, /valor|total/i], ['descricao', 'Descrição', 0, /descri|hist/i], ['categoria', 'Categoria', 0, /categ/i], ['centro_custo', 'Centro de custo', 0, /centro/i], ['fornecedor', 'Fornecedor', 0, /fornec|cliente|contato|nome/i], ['id', 'Identificador (se houver)', 0, /^(id|c[oó]d|identif|n[uú]mero)/i]],
   recebimentos: [['data_pagamento', 'Data do pagamento', 1, /data.*(pag|baixa|receb|cr[eé]d)|^data$/i], ['valor', 'Valor pago', 1, /valor.*(pago|receb)|valor|total/i], ['pagador_nome', 'Nome do pagador', 1, /cliente|pagador|sacado|nome|contato/i], ['pagador_documento', 'CPF/CNPJ', 0, /cpf|cnpj|documento/i], ['pagador_email', 'E-mail', 0, /e-?mail/i], ['descricao', 'Descrição', 0, /descri|hist/i], ['id', 'Nosso número / identificador', 0, /nosso|^(id|c[oó]d|identif|n[uú]mero)/i]],
 };
+// Importa o cadastro de clientes exportado do Conta Azul para Doadores. Não repete quem já existe (mesmo e-mail, CPF/CNPJ ou código).
+async function importaDoadores(linhas, m) {
+  const g = (l, k) => (m[k] === '' || m[k] === undefined ? '' : String(l[m[k]] ?? '').trim());
+  const dig = (v) => v.replace(/\D/g, '');
+  const ex = await q(sb.from('gotas_doadores').select('email,documento,ca_pessoa_id'));
+  const emails = new Set(ex.map((d) => (d.email || '').toLowerCase()).filter(Boolean)), docs = new Set(ex.map((d) => dig(d.documento || '')).filter(Boolean)), ids = new Set(ex.map((d) => d.ca_pessoa_id).filter(Boolean));
+  const novos = []; let rep = 0;
+  for (const l of linhas) {
+    const nome = g(l, 'nome'); if (!nome) continue;
+    const email = (g(l, 'email').match(/[^\s,;]+@[^\s,;]+/) || [''])[0].toLowerCase(), doc = dig(g(l, 'documento')), id = g(l, 'id');
+    if ((email && emails.has(email)) || (doc && docs.has(doc)) || (id && ids.has(id))) { rep++; continue; }
+    const t = g(l, 'tipo'), pj = /^pj|jur/i.test(t) || doc.length === 14, v = numBR(g(l, 'valor')), dia = parseInt(g(l, 'dia').replace(/^.*?(\d{1,2})\D.*$/, '$1'), 10);
+    novos.push({ tipo: pj ? 'PJ' : 'PF', nome, conta_azul_nome: nome, email: email || null, documento: doc || null, telefone: dig(g(l, 'telefone')) || null, plano: pj ? 'empresa' : 'padrinho',
+      valor_cobranca: v > 0 ? v : null, valor_mensal: v > 0 ? v : null, dia_cobranca: dia >= 1 && dia <= 31 ? Math.min(dia, 28) : null, origem: 'conta_azul', ca_pessoa_id: id || null });
+    if (email) emails.add(email); if (doc) docs.add(doc); if (id) ids.add(id);
+  }
+  if (!novos.length) return toast(`Nada novo: ${rep} já estavam cadastrados.`);
+  if (!confirm(`Gravar ${novos.length} doadores novos? (${rep} já existiam e ficam como estão)`)) return;
+  try { for (let i = 0; i < novos.length; i += 200) await q(sb.from('gotas_doadores').insert(novos.slice(i, i + 200))); limpaCache(); toast(`${novos.length} doadores importados.`); location.hash = '#/cadastros/doadores'; } catch (x) { falha(x); }
+}
 const numBR = (v) => typeof v === 'number' ? v : Number(String(v ?? '').replace(/[R$\s]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.'));
 function dataISO(v) {
   if (v instanceof Date) return v.toISOString().slice(0, 10);
@@ -586,9 +607,9 @@ TELAS.financeiro = async (main, [aba = 'importar']) => {
   if (aba === 'respostas') return abaRespostas(fv);
   if (aba === 'importar') {
     let linhas = [], cab = [];
-    fv.innerHTML = `<div class="card"><div class="row"><label class="f">O que é o arquivo<select id="it"><option value="recebimentos">Baixas de boletos (pagamentos recebidos)</option><option value="despesas">Despesas (contas pagas)</option></select></label>
+    fv.innerHTML = `<div class="card"><div class="row"><label class="f">O que é o arquivo<select id="it"><option value="recebimentos">Baixas de boletos (pagamentos recebidos)</option><option value="despesas">Despesas (contas pagas)</option><option value="doadores">Clientes do Conta Azul (cadastro de doadores)</option></select></label>
       <label class="f">Planilha exportada do Conta Azul (.xlsx, .xls ou .csv)<input type="file" id="ia" accept=".xlsx,.xls,.csv"></label></div>
-      <p class="sub">No Conta Azul: Financeiro → filtre o período → Exportar. Pode importar o mesmo arquivo de novo: linhas repetidas são ignoradas.</p><div id="im"></div></div>`;
+      <p class="sub">No Conta Azul: Financeiro → filtre o período → Exportar. Para doadores: Cadastros → Clientes → Exportar. Pode importar o mesmo arquivo de novo: linhas repetidas são ignoradas.</p><div id="im"></div></div>`;
     const mapear = () => {
       const tipo = $('#it').value;
       $('#im').innerHTML = !cab.length ? '' : `<h2>Quais colunas são quais?</h2><div class="row">${MAPA[tipo].map(([k, l, ob, re]) => { const g = cab.findIndex((c) => re.test(c)); return `<label class="f">${l}${ob ? ' *' : ''}<select data-k="${k}"><option value="">—</option>${cab.map((c, i) => `<option value="${i}" ${i === g ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select></label>`; }).join('')}</div>
@@ -598,6 +619,7 @@ TELAS.financeiro = async (main, [aba = 'importar']) => {
       $('#ii').onclick = async () => {
         const m = prev(); const falta = MAPA[tipo].filter(([k, , ob]) => ob && m[k] === '').map((c) => c[1]);
         if (falta.length) return toast('Escolha a coluna de: ' + falta.join(', '), true);
+        if (tipo === 'doadores') return importaDoadores(linhas, m);
         const out = [];
         for (const l of linhas) {
           const g = (k) => (m[k] === '' || m[k] === undefined ? null : l[m[k]]);
