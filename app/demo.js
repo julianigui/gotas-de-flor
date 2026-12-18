@@ -2,7 +2,7 @@
 // Use ?demo=1 (master) ou ?demo=1&papel=professor / moderador / funcionario.
 import { relatorioCrianca, relatorioPatrocinio, relatorioGeral } from './relatorio.js';
 
-const FOTOS = ['2019/09/campanha-horta.jpg', '2019/10/apadrinhe-topo.jpg', '2019/07/crian%C3%A7a-padrinho-gotas-flor-amor-01.jpg', '2019/11/madrinha-crian%C3%A7a-quadrada-tratada.jpg'].map((p) => 'https://gotasdeflor.org.br/wp-content/uploads/' + p);
+const FOTOS = ['../img/horta-2.jpg', '../img/apadrinhe.jpg', '../img/padrinho.jpg', '../img/madrinha.jpg'];
 const id = () => crypto.randomUUID();
 const iso = (d) => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
 const diasUteis = (n) => { const out = []; const d = new Date(); while (out.length < n) { d.setDate(d.getDate() - 1); if (d.getDay() > 0 && d.getDay() < 6) out.push(iso(d)); } return out.reverse(); };

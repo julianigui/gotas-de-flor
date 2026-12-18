@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gotas de Flor com Amor</title>
+<meta name="robots" content="noindex">
+<script>
+/* Endereços do site antigo (WordPress) levam à parte certa do site novo. */
+(function(){
+  var p=decodeURIComponent(location.pathname).toLowerCase();
+  var base=location.hostname.endsWith('github.io')?'/gotas-de-flor/':'/';
+  var regras=[
+    [/apadrinh|padrinho|madrinha/,'#doar-padrinho'],
+    [/empresa|sustentabilidade|patrocin/,'#doar-empresa'],
+    [/amigo|doe|doa[cç]|doar|vaquinha|campanha|alimenta/,'#doar-amigo'],
+    [/como-ajudar|ajudar/,'#como-ajudar'],
+    [/voluntari/,'#voluntariado'],
+    [/transparen|presta/,'#impacto'],
+    [/contato|fale/,'#contato'],
+    [/atividade|capoeira|horta|yoga|arte|esporte/,'#dia-a-dia'],
+    [/quem-somos|historia|como-tudo|gotas-de-flor|depoimento/,'#quem-somos']
+  ];
+  var alvo='';
+  for(var i=0;i<regras.length;i++){if(regras[i][0].test(p)){alvo=regras[i][1];break}}
+  location.replace(base+alvo);
+})();
+</script>
+</head>
+<body style="font-family:Arial,sans-serif;text-align:center;padding:60px 20px;color:#23285f">
+<p>Esta página mudou de lugar. <a href="/">Ir para o site do Gotas de Flor com Amor</a>.</p>
+</body>
+</html>
