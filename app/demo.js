@@ -92,6 +92,7 @@ export function criarDemo() {
     neq(k, v) { this.f.push((r) => String(r[k]) !== String(v)); return this; }
     in(k, a) { const s = a.map(String); this.f.push((r) => s.includes(String(r[k]))); return this; }
     gte(k, v) { this.f.push((r) => r[k] != null && String(r[k]) >= String(v)); return this; }
+    gt(k, v) { this.f.push((r) => r[k] != null && Number(r[k]) > Number(v)); return this; }
     lte(k, v) { this.f.push((r) => r[k] != null && String(r[k]) <= String(v)); return this; }
     is(k, v) { this.f.push((r) => (r[k] ?? null) === v); return this; }
     not(k, op, v) { this.f.push((r) => (r[k] ?? null) !== v); return this; }
@@ -185,6 +186,12 @@ export function criarDemo() {
       } else T.gotas_recebimentos.filter((r) => r.agradecimento_status === 'pendente' && r.doador_id && !T.gotas_envios.some((e) => e.recebimento_id === r.id)).forEach((r) =>
         novo({ tipo: 'agradecimento', doador_id: r.doador_id, recebimento_id: r.id, assunto: 'Obrigado pela sua doação ao Gotas! 🌼', html: relatorioGeral(comUrl(RPC.gotas_relatorio_geral({ ini, fim })), { intro: `Recebemos sua doação de R$ ${r.valor}. Muito obrigado!` }) }));
       return { ok: true, envios: out };
+    },
+    'gotas-contaazul': ({ acao, doador_id }) => {
+      if (acao === 'cobrar_doador') { const d = T.gotas_doadores.find((x) => x.id === doador_id); const v = Number(d?.valor_cobranca || d?.valor_mensal || 0); const venc = iso(new Date(Date.now() + 5 * 864e5));
+        tabela('gotas_ca_cobrancas').push({ id: id(), doador_id, vencimento: venc, valor: v, status: 'simulado' }); return { ok: true, modo: 'teste', simulado: true, parcelas: 1, primeiro_vencimento: venc, valor: v }; }
+      if (acao === 'status') return { ok: true, app_configurado: false, conectado: false, emissao: 'teste', ultima_sync: null, ultimo_erro: '', cobrancas_geradas: 0 };
+      return { ok: false, erro: 'No modo demonstração o Conta Azul não é chamado.' };
     },
     'gotas-admin': ({ acao, nome, email, papel: p }) => { if (acao === 'criar') T.gotas_perfis.push({ id: id(), nome, email, papel: p, ativo: true, user_id: null }); return { ok: true }; },
   };

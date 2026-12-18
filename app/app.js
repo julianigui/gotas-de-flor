@@ -522,13 +522,18 @@ TELAS.site = async (main, [aba = 'cadastros']) => {
         if (c.tipo === 'doador') {
           const ap = c.plano ? c.plano === 'padrinho' : /^Apadrinhar/.test(c.interesse || ''), em = c.plano ? c.plano === 'empresa' : /Empresa/.test(c.interesse || '') || c.pessoa === 'PJ';
           const v = (c.interesse || '').match(/R\$\s*([\d.]+)/), valor = c.valor ?? (v ? Number(v[1].replace('.', '')) : null);
-          const [d] = await q(sb.from('gotas_doadores').insert({ tipo: c.pessoa, nome: c.empresa || c.nome, contato_nome: c.empresa ? c.nome : null, documento: c.documento || null, email: c.email, telefone: c.telefone, plano: ap ? 'padrinho' : em ? 'empresa' : 'amigo', valor_mensal: c.recorrencia === 'unica' ? null : valor, origem: 'site: ' + (c.interesse || ''), aceite_lgpd_em: c.criado_em }).select('id'));
+          const [d] = await q(sb.from('gotas_doadores').insert({ tipo: c.pessoa, nome: c.empresa || c.nome, contato_nome: c.empresa ? c.nome : null, documento: c.documento || null, email: c.email, telefone: c.telefone, plano: ap ? 'padrinho' : em ? 'empresa' : 'amigo', valor_mensal: c.recorrencia === 'unica' ? null : valor, origem: 'site: ' + (c.interesse || ''), aceite_lgpd_em: c.criado_em, recorrencia: c.recorrencia === 'unica' ? 'unica' : 'mensal', valor_cobranca: valor, forma_pagamento: c.forma === 'pix' ? 'pix' : 'boleto', dia_cobranca: Math.min(28, Number(hoje().slice(8, 10))) }).select('id'));
           let ligado = false;
           if (ap && c.crianca_ref) {
             const cr = (await q(sb.from('gotas_criancas').select('id').eq('ativo', true))).find((x) => x.id.startsWith(c.crianca_ref));
             if (cr) { await q(sb.from('gotas_apadrinhamentos').insert({ doador_id: d.id, crianca_id: cr.id, valor_mensal: valor, inicio: hoje() })); ligado = true; }
           }
-          toast(ligado ? 'Doador cadastrado e apadrinhamento criado. Emita o boleto no Conta Azul.' : ap ? 'Doador cadastrado. Agora crie o apadrinhamento com a criança escolhida.' : 'Doador cadastrado. Emita o boleto no Conta Azul.');
+          let cob = '';
+          if (valor >= 5 && eh('master', 'funcionario')) { // cobrança no Conta Azul (boleto); em modo teste só simula
+            try { const r = await chamaFn('gotas-contaazul', { acao: 'cobrar_doador', doador_id: d.id }); cob = r.simulado ? ` Cobrança simulada (modo teste): ${r.parcelas} parcela(s) a partir de ${dataBR(r.primeiro_vencimento)}.` : ` Cobrança criada no Conta Azul: ${r.parcelas} parcela(s), ${r.boletos} boleto(s) gerado(s).`; }
+            catch (x) { cob = ' Boleto não gerado: ' + x.message; }
+          }
+          toast((ligado ? 'Doador cadastrado e apadrinhamento criado.' : ap ? 'Doador cadastrado. Agora crie o apadrinhamento com a criança escolhida.' : 'Doador cadastrado.') + (cob || ' Emita o boleto no Conta Azul.'));
         } else {
           await q(sb.from('gotas_voluntarios').insert({ tipo: c.pessoa, nome: c.nome, email: c.email, telefone: c.telefone, area: c.interesse, mensagem: c.mensagem, status: 'em_analise', origem: 'site' }));
           toast('Voluntário cadastrado (em análise).');
@@ -574,9 +579,11 @@ function dataISO(v) {
 async function hash(s) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)); return [...new Uint8Array(b)].slice(0, 12).map((x) => x.toString(16).padStart(2, '0')).join(''); }
 TELAS.financeiro = async (main, [aba = 'importar']) => {
   main.innerHTML = `<h1>Financeiro</h1><p class="sub">Despesas e pagamentos de boletos vêm do Conta Azul. Ligando despesas a salas e atividades, cada patrocinador vê para onde foi o dinheiro.</p>
-  <div class="acoes" style="margin-bottom:14px">${[['importar', 'Importar do Conta Azul'], ['site', 'Para onde vai a doação (site)'], ['recebimentos', 'Pagamentos recebidos'], ['despesas', 'Despesas'], ['resumo', 'Resumo do mês']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/financeiro/${k}">${l}</a>`).join('')}</div><div id="fv"></div>`;
+  <div class="acoes" style="margin-bottom:14px">${[['importar', 'Importar do Conta Azul'], ['site', 'Para onde vai a doação (site)'], ['recebimentos', 'Pagamentos recebidos'], ['despesas', 'Despesas'], ['resumo', 'Resumo do mês'], ['contaazul', 'Conta Azul'], ['respostas', 'Respostas dos doadores']].map(([k, l]) => `<a class="btn peq ${k === aba ? '' : 'sec'}" href="#/financeiro/${k}">${l}</a>`).join('')}</div><div id="fv"></div>`;
   const fv = $('#fv');
   if (aba === 'site') return abaTransparencia(fv);
+  if (aba === 'contaazul') return abaContaAzul(fv);
+  if (aba === 'respostas') return abaRespostas(fv);
   if (aba === 'importar') {
     let linhas = [], cab = [];
     fv.innerHTML = `<div class="card"><div class="row"><label class="f">O que é o arquivo<select id="it"><option value="recebimentos">Baixas de boletos (pagamentos recebidos)</option><option value="despesas">Despesas (contas pagas)</option></select></label>
@@ -647,6 +654,56 @@ TELAS.financeiro = async (main, [aba = 'importar']) => {
       <h2>Gastos por categoria</h2><div class="card">${Object.entries(cat).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div style="margin:8px 0"><div style="display:flex;justify-content:space-between;font-size:14px"><span>${esc(c)}</span><b>${brl(v)}</b></div><div style="height:8px;background:var(--paper);border-radius:4px"><div style="height:8px;width:${tD ? Math.round(100 * v / tD) : 0}%;background:var(--orange);border-radius:4px"></div></div></div>`).join('') || '<div class="vazio">Sem despesas neste mês.</div>'}</div>`;
   }
 };
+
+// ---------- CONTA AZUL (ligação direta pela API) ----------
+async function abaContaAzul(fv) {
+  let st; try { st = await chamaFn('gotas-contaazul', { acao: 'status' }); } catch (x) { fv.innerHTML = `<p class="sub">${esc(x.message)}</p>`; return; }
+  const master = eh('master'), real = st.emissao === 'real';
+  const [cps, cobs, ds] = await Promise.all([
+    q(sb.from('gotas_contas_pagar').select('id,descricao,vencimento,status_traduzido,total,em_aberto,categoria,fornecedor').gt('em_aberto', 0).order('vencimento').limit(300)),
+    q(sb.from('gotas_ca_cobrancas').select('id,doador_id,vencimento,valor,status,url,erro').order('vencimento', { ascending: false }).limit(200)),
+    lista('gotas_doadores', 'id,nome', 'nome')]);
+  const nomeD = Object.fromEntries(ds.map((d) => [d.id, d.nome])), h = hoje();
+  const atras = cps.filter((c) => c.vencimento < h), aVencer = cps.filter((c) => c.vencimento >= h);
+  const soma = (a) => a.reduce((s, c) => s + Number(c.em_aberto || 0), 0);
+  const TAG = { simulado: '', a_gerar: 'wa', gerado: 'wa', pago: 'ok', erro: 'alerta', cancelado: '' };
+  fv.innerHTML = `<div class="card"><h2 style="margin-top:0">Ligação</h2>
+    <p>${st.conectado ? '<span class="tag ok">conectado</span>' : '<span class="tag wa">não conectado</span>'} · Boletos: <b>${real ? 'emissão real' : 'modo teste (só simula)'}</b>${st.ultima_sync ? ' · última atualização ' + dataHora(st.ultima_sync) : ''}</p>
+    ${st.ultimo_erro ? `<p class="sub" style="color:#b3261e">Último erro: ${esc(st.ultimo_erro)}</p>` : ''}
+    ${master ? `<details ${st.app_configurado ? '' : 'open'}><summary>Dados do app no Conta Azul</summary>
+      <p class="sub">No Portal do Desenvolvedor do Conta Azul, crie um app com o endereço de retorno abaixo e cole aqui o Client ID e o Client Secret.</p>
+      <p><code style="word-break:break-all">https://hshberyfphbrccrnltyw.supabase.co/functions/v1/gotas-contaazul</code></p>
+      <div class="row"><label class="f">Client ID<input id="cid" autocomplete="off" placeholder="${st.app_configurado ? '(já salvo)' : ''}"></label><label class="f">Client Secret<input id="csec" type="password" autocomplete="off" placeholder="${st.app_configurado ? '(já salvo)' : ''}"></label></div>
+      <div class="acoes"><button class="btn sec peq" id="csal">Salvar</button></div></details>` : ''}
+    <div class="acoes">${master ? `<button class="btn peq" id="ccon">${st.conectado ? 'Conectar de novo' : 'Conectar ao Conta Azul'}</button>` : ''}
+      <button class="btn sec peq" id="csync" ${st.conectado ? '' : 'disabled'}>Atualizar agora</button>
+      ${master ? `<button class="btn sec peq" id="cmodo">${real ? 'Voltar ao modo teste' : 'Ligar emissão real de boletos'}</button>` : ''}</div></div>
+  <div class="grid"><div class="kpi alerta"><b>${brl(soma(atras))}</b><span>${atras.length} contas atrasadas</span></div><div class="kpi"><b>${brl(soma(aVencer))}</b><span>${aVencer.length} contas a vencer</span></div><div class="kpi"><b>${st.cobrancas_geradas || 0}</b><span>boletos gerados</span></div></div>
+  <h2>Contas a pagar em aberto</h2><div class="rolar"><table class="t"><tr><th>Vencimento</th><th>Descrição</th><th>Fornecedor</th><th>Categoria</th><th>Em aberto</th></tr>
+    ${cps.map((c) => `<tr${c.vencimento < h ? ' style="color:#b3261e"' : ''}><td>${dataBR(c.vencimento)}</td><td>${esc(c.descricao)}</td><td>${esc(c.fornecedor || '')}</td><td>${esc(c.categoria || '')}</td><td>${brl(c.em_aberto)}</td></tr>`).join('') || '<tr><td colspan="5">Nada em aberto.</td></tr>'}</table></div>
+  <h2>Cobranças de doadores</h2><div class="lista">${cobs.map((c) => `<div class="item" style="cursor:default"><div class="t"><b>${esc(nomeD[c.doador_id] || 'Doador')} <span class="tag ${TAG[c.status] ?? ''}">${c.status}</span></b><span>${brl(c.valor)} · vence ${dataBR(c.vencimento)}${c.erro ? ' · ' + esc(c.erro) : ''}</span></div>${c.url ? `<a class="btn sec peq" target="_blank" rel="noopener" href="${esc(c.url)}">Boleto</a>` : ''}</div>`).join('') || '<p class="sub">Nenhuma cobrança ainda. Elas aparecem quando um doador novo é cadastrado (Site → Cadastros).</p>'}</div>`;
+  if ($('#csal')) $('#csal').onclick = async () => { try { await q(sb.rpc('gotas_contaazul_config', { p_client_id: $('#cid').value, p_client_secret: $('#csec').value })); toast('Salvo.'); rota(); } catch (x) { falha(x); } };
+  if ($('#ccon')) $('#ccon').onclick = async () => { try { const r = await chamaFn('gotas-contaazul', { acao: 'autorizar_url' }); location.href = r.url; } catch (x) { falha(x); } };
+  $('#csync').onclick = async (ev) => { ev.target.disabled = true; ev.target.textContent = 'Atualizando…'; try { const r = await chamaFn('gotas-contaazul', { acao: 'sincronizar' }); toast(`Pronto: ${r.contas_pagar} contas a pagar, ${r.despesas_pagas} despesas pagas.`); rota(); } catch (x) { falha(x); ev.target.disabled = false; ev.target.textContent = 'Atualizar agora'; } };
+  if ($('#cmodo')) $('#cmodo').onclick = async () => {
+    if (!real && !confirm('Com a emissão real ligada, cada doador novo cadastrado gera boletos de verdade no Conta Azul. Ligar?')) return;
+    try { await q(sb.rpc('gotas_contaazul_config', { p_emissao: real ? 'teste' : 'real' })); toast(real ? 'Modo teste ligado.' : 'Emissão real ligada.'); rota(); } catch (x) { falha(x); }
+  };
+}
+
+async function abaRespostas(fv) {
+  const rs = await q(sb.from('gotas_respostas_email').select('*').order('criado_em', { ascending: false }).limit(200));
+  const TAG = { aplicada: 'ok', revisar: 'wa', ignorada: '', recebida: '' };
+  fv.innerHTML = `<p class="sub">Respostas aos e-mails de cobrança e de volta. Quando o doador escreve o valor e o dia, o sistema atualiza sozinho (<b>aplicada</b>). Se houver dúvida, fica em <b>revisar</b> para alguém da equipe olhar.</p>
+  <div class="lista">${rs.map((r) => `<div class="item" style="cursor:default;flex-wrap:wrap" data-id="${r.id}"><div class="t"><b>${esc(r.remetente)} <span class="tag ${TAG[r.status] ?? ''}">${r.status}</span></b>
+    <span>${dataHora(r.recebido_em || r.criado_em)}${r.valor_novo ? ' · ' + brl(r.valor_novo) : ''}${r.dia_novo ? ' · dia ' + r.dia_novo : ''}${r.motivo ? ' · ' + esc(r.motivo) : ''}</span>
+    <span style="white-space:pre-wrap;color:var(--muted)">${esc((r.texto || '').slice(0, 400))}</span></div>
+    ${r.status === 'revisar' ? `<div class="acoes"><button class="btn sec peq" data-ok>Já resolvi</button></div>` : ''}</div>`).join('') || '<p class="sub">Nenhuma resposta ainda.</p>'}</div>`;
+  fv.onclick = async (ev) => {
+    const b = ev.target.closest('[data-ok]'); if (!b) return;
+    try { await q(sb.from('gotas_respostas_email').update({ status: 'ignorada', motivo: 'resolvido pela equipe' }).eq('id', b.closest('[data-id]').dataset.id)); toast('Marcado.'); rota(); } catch (x) { falha(x); }
+  };
+}
 
 // ---------- RELATÓRIOS ----------
 async function comUrls(r) { const fs = r?.fotos || []; if (fs.length) { const u = await q(sb.storage.from('gotas-fotos').createSignedUrls(fs.map((f) => f.path), 3600)); fs.forEach((f, i) => { f.url = u[i]?.signedUrl; }); } return r; }
