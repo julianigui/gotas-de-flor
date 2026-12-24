@@ -19,7 +19,7 @@
       '<div class="stat" data-k="criancas"><b>130</b><span>crianças de 6 a 14 anos atendidas</span></div>'+
       '<div class="stat" data-k="refeicoes" style="display:none"><b></b><span>refeições servidas</span></div>'+
       '<div class="stat" data-k="oficinas" style="display:none"><b></b><span>oficinas realizadas</span></div>'+
-      '<div class="stat wide" data-k="custo"><b>R$ 538</b><span>custo mensal de cada criança</span></div>';
+      '<div class="stat wide" data-k="custo"><b>R$ 640</b><span>custo mensal de cada criança</span></div>';
     stEl.querySelectorAll('[data-k]').forEach(function(e){ST[e.dataset.k]=e});
   }
   var MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -42,15 +42,15 @@
     window.__gotasVagas=v;
   }).catch(function(){})}
 
-  var CUSTO=538, KIDS=null;
+  var CUSTO=640, KIDS=null;
   // transparência: números aprovados e publicados pela equipe no app (sem depender de ids no HTML)
   rpc('gotas_site_transparencia').then(function(r){return r.ok?r.json():null}).then(function(d){
     if(!d||!d.custo_crianca_mes)return;
     var brl=function(v){return 'R$ '+Math.round(v).toLocaleString('pt-BR')};
     var cor={alimentacao:'var(--green)',educacao:'var(--aqua)',estrutura:'var(--orange)',psicologico:'var(--pink)',gestao:'var(--sky)',outros:'#9aa0b4'};
-    var nome={alimentacao:'Alimentação',educacao:'Educadores e oficinas',estrutura:'Estrutura e manutenção da casa',psicologico:'Acompanhamento psicológico e floral',gestao:'Gestão e administração',outros:'Outros'};
-    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),t,nodes=[];while((t=w.nextNode()))if(t.nodeValue.indexOf('R$ 538')>-1)nodes.push(t);
-    nodes.forEach(function(n){n.nodeValue=n.nodeValue.split('R$ 538').join(brl(d.custo_crianca_mes))});
+    var nome={alimentacao:'Alimentação',educacao:'Equipe, educadores e oficinas',estrutura:'Estrutura e manutenção da casa',psicologico:'Acompanhamento psicológico e floral',gestao:'Gestão, contabilidade e bancos',outros:'Outros'};
+    var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT),t,nodes=[];while((t=w.nextNode()))if(/R\$ (538|640)\b/.test(t.nodeValue))nodes.push(t);
+    nodes.forEach(function(n){n.nodeValue=n.nodeValue.replace(/R\$ (538|640)\b/g,brl(d.custo_crianca_mes))});
     CUSTO=d.custo_crianca_mes;poeStat('custo',brl(d.custo_crianca_mes),'custo mensal de cada criança','média até '+mmmaa(d.periodo_fim));
     var b=document.querySelector('.bars');
     if(b&&d.classes&&d.classes.length){b.innerHTML=d.classes.filter(function(c){return nome[c.classe]&&c.pct>0}).map(function(c){
@@ -58,7 +58,7 @@
     var mes=function(s){var p=String(s).split('-');return ['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+p[1]-1]+'/'+p[0]};
     document.querySelectorAll('.note').forEach(function(n){
       var x=n.textContent.trim();
-      if(x.indexOf('Divisão ilustrativa')===0)n.textContent='Média mensal de '+mes(d.periodo_ini)+' a '+mes(d.periodo_fim)+', com '+d.criancas+' crianças atendidas, a partir das contas pagas no Conta Azul.';
+      if(x.indexOf('Divisão ilustrativa')===0||x.indexOf('Média mensal de')===0)n.textContent='Média mensal de '+mes(d.periodo_ini)+' a '+mes(d.periodo_fim)+', com '+d.criancas+' crianças atendidas, a partir das contas pagas no Conta Azul.';
       var v=null;
       if(x==='refeições no mês'&&d.refeicoes_mes)v=Math.round(d.refeicoes_mes).toLocaleString('pt-BR');
       if(x==='presença média'&&d.presenca_media!=null)v=d.presenca_media+'%';
