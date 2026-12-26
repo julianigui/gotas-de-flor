@@ -1,0 +1,127 @@
+name: Gotas Site Guardian
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    # Semanal: toda segunda-feira às 09:00 (BRT / 12:00 UTC)
+    - cron: '0 12 * * 1'
+    # Mensal: dia 1 de cada mês às 09:00 (BRT / 12:00 UTC) — abre Issue de revisão
+    - cron: '0 12 1 * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Modo de checagem (repo, live ou all)'
+        required: false
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - repo
+          - live
+      open_monthly_issue:
+        description: 'Abrir Issue de revisão mensal agora?'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    name: Auditoria Cyber, SEO, GEO/IA e Performance
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Executar Gotas Site Guardian
+        id: guardian
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            MODE="all"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            MODE="${{ inputs.mode }}"
+          else
+            MODE="repo"
+          fi
+          echo "Executando modo: $MODE"
+          python3 .github/scripts/site_guardian_check.py --mode "$MODE"
+
+  monthly-review-issue:
+    name: Abrir Issue de Revisão Mensal / Trimestral
+    runs-on: ubuntu-latest
+    if: >-
+      (github.event_name == 'schedule' && github.event.schedule == '0 12 1 * *') ||
+      (github.event_name == 'workflow_dispatch' && inputs.open_monthly_issue == true)
+    steps:
+      - name: Criar Issue periódica (label antigravity-audit)
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const now = new Date();
+            const month = now.getUTCMonth() + 1;
+            const year = now.getUTCFullYear();
+            const ym = `${String(month).padStart(2, '0')}/${year}`;
+            const isQuarterly = [1, 4, 7, 10].includes(month);
+            const title = isQuarterly
+              ? `[Antigravity] Revisão Mensal + Trimestral — ${ym}`
+              : `[Antigravity] Revisão Mensal — ${ym}`;
+
+            const existing = await github.rest.issues.listForRepo({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              state: 'open',
+              labels: 'antigravity-audit',
+            });
+            if (existing.data.some(i => i.title === title)) {
+              core.info(`Issue já existe: ${title}`);
+              return;
+            }
+
+            let body = [
+              `## 🌼 Cadência Periódica — ${ym}`,
+              '',
+              'Checklist de manutenção contínua do **gotasdeflor.org.br** (referência: `.github/SITE-GUARDIAN-CADENCE.md`).',
+              '',
+              '### Revisão Mensal (Dados, Transparência & Busca por IA)',
+              '- [ ] Atualizar números mensais de transparência/Conta Azul (e fallback estático na home)',
+              '- [ ] Revisar vagas abertas de voluntariado no site',
+              '- [ ] Conferir se `/llms.txt` e o FAQ estático continuam refletindo os números atuais',
+              '- [ ] Checar Google Search Console (erros 404, cobertura, Core Web Vitals)',
+              '- [ ] Rodar validação completa no Antigravity (`gotas-site-guardian`)',
+            ];
+
+            if (isQuarterly) {
+              body.push(
+                '',
+                '### Revisão Trimestral (Cibersegurança, LGPD & Entidade)',
+                '- [ ] Revisar versões de scripts/CDNs externos (`supabase-js`, `gsap`, etc.)',
+                '- [ ] Conferir validade TLS, `Enforce HTTPS` e headers de segurança (Cloudflare)',
+                '- [ ] Revisar `/privacidade/` (LGPD, Encarregado/DPO e lista de operadores)',
+                '- [ ] Conferir consistência dos dados da ONG em diretórios externos (Atados, Google Perfil da Empresa, Instagram)',
+              );
+            }
+
+            body.push(
+              '',
+              '---',
+              '_Para executar ajustes no código via Claude Code, peça para ler esta Issue e seguir `.claude/CLAUDE.md`._'
+            );
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title,
+              body: body.join('\n'),
+              labels: ['antigravity-audit'],
+            });
