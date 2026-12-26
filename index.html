@@ -7,13 +7,23 @@
 <meta name="description" content="Há mais de 30 anos o Gotas de Flor com Amor acolhe crianças de 6 a 14 anos no Brooklin e Campo Belo, em São Paulo. Apadrinhe, doe ou seja voluntário.">
 <meta property="og:title" content="Gotas de Flor com Amor · Cultive amor">
 <meta property="og:description" content="Há mais de 30 anos o Gotas de Flor com Amor acolhe crianças de 6 a 14 anos no Brooklin e Campo Belo, em São Paulo. Apadrinhe, doe ou seja voluntário.">
-<meta property="og:image" content="https://gotasdeflor.org.br/img/hero-lousa.jpg">
+<link rel="canonical" href="https://gotasdeflor.org.br/">
+<meta property="og:url" content="https://gotasdeflor.org.br/">
+<meta property="og:site_name" content="Gotas de Flor com Amor">
+<meta property="og:locale" content="pt_BR">
 <meta property="og:type" content="website">
+<meta property="og:image" content="https://gotasdeflor.org.br/img/og-gotas.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Menino sorri com a mão no queixo durante a refeição no Gotas">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gotas de Flor com Amor · Cultive amor">
+<meta name="twitter:description" content="Há mais de 30 anos o Gotas de Flor com Amor acolhe crianças de 6 a 14 anos no Brooklin e Campo Belo, em São Paulo. Apadrinhe, doe ou seja voluntário.">
+<meta name="twitter:image" content="https://gotasdeflor.org.br/img/og-gotas.jpg">
 <link rel="icon" type="image/png" href="img/logo-gotas-256.png">
 <link rel="apple-touch-icon" href="img/logo-gotas-256.png">
-</head>
-<body>
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -111,10 +121,12 @@ header{position:sticky;top:0;z-index:50;background:rgba(21,26,69,.94);backdrop-f
 .dark .lead{max-width:720px;font-size:16px;line-height:1.7;opacity:.8}
 .grid2{display:grid;grid-template-columns:1fr 1.1fr;gap:28px;margin-top:54px}
 .card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.12);border-radius:26px;padding:30px}
-.card h4{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#9fb0ff;border-left:4px solid var(--blue);padding-left:12px;margin-bottom:22px}
+.card h4,.card .card-t{font-size:13px;letter-spacing:.16em;text-transform:uppercase;color:#9fb0ff;border-left:4px solid var(--blue);padding-left:12px;margin-bottom:22px}
 .big{font-size:56px;font-weight:700;letter-spacing:-.03em}
 .big small{font-size:16px;font-weight:500;opacity:.7}
 .bars{margin-top:24px;display:flex;flex-direction:column;gap:14px}
+[data-ind] b{white-space:nowrap}
+@media(max-width:620px){.card [data-ind]{padding:14px 6px!important;border-radius:18px}[data-ind] b{font-size:19px!important}}
 .bar label{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;opacity:.9}
 .bar div{height:12px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
 .bar div span{display:block;height:100%;border-radius:99px}
@@ -206,9 +218,32 @@ footer{background:var(--navy2);color:#fff;padding:90px 0 40px}
 .foot{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:40px}
 footer h2{font-weight:300;font-size:clamp(30px,3.6vw,48px);line-height:1.12;letter-spacing:-.02em}
 footer h2 b{color:var(--orange);font-weight:600}
-footer h5{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--aqua);margin-bottom:14px}
+footer h3{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--aqua);margin-bottom:14px}
 footer p,footer a{font-size:14px;line-height:1.9;opacity:.85;text-decoration:none;display:block}
 .copy{margin-top:60px;padding-top:24px;border-top:1px solid rgba(255,255,255,.12);font-size:12px;opacity:.55;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+
+/* perguntas frequentes */
+.faq{padding:110px 0;background:#fff}
+.faq h2{font-weight:300;font-size:clamp(30px,4vw,54px);letter-spacing:-.02em;margin:14px 0}
+.faq h2 b{font-weight:600;color:var(--teal)}
+.faq-l{max-width:860px;margin:40px auto 0;display:flex;flex-direction:column;gap:12px}
+.faq details{border:1px solid #e6e8f2;border-radius:18px;background:#fff;transition:border-color .2s,background .2s}
+.faq details[open]{border-color:var(--teal);background:#f7fcfc}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:18px;padding:20px 24px}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"+";flex:none;font-size:26px;line-height:1;font-weight:300;color:var(--teal);transition:transform .2s}
+.faq details[open] summary::after{transform:rotate(45deg)}
+.faq summary h3{font-size:17px;font-weight:600;line-height:1.4;color:var(--navy)}
+.faq details p{padding:0 24px 22px;font-size:15px;line-height:1.75;color:var(--muted)}
+.faq details a{color:#17706d;font-weight:600}
+
+/* acessibilidade e âncoras (o cabeçalho fixo tem 78px) */
+.sr-only{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0}
+.pular{position:fixed;left:12px;top:-80px;z-index:100;background:#fff;color:var(--navy);font-weight:700;font-size:14px;padding:12px 18px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+.pular:focus{top:12px}
+main:focus{outline:none}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--sun);outline-offset:3px}
+#quem-somos,#impacto,#como-ajudar,#apadrinhe,#voluntariado,#momentos,#historias,#apoiadores,#faq,#contato{scroll-margin-top:78px}
 
 .reveal{opacity:0;transform:translateY(24px);transition:.8s cubic-bezier(.2,.7,.2,1)}
 .reveal.in{opacity:1;transform:none}
@@ -238,30 +273,175 @@ body{overflow-x:clip}
 .entrar:hover{background:#fff;color:var(--navy2)}
 .entrar svg{width:16px;height:16px;flex:none}
 @media(max-width:620px){.nav{gap:10px}.acts{gap:6px}.entrar{padding:10px}.entrar span{display:none}.menu-btn{padding:9px 11px}.brand b{font-size:16px}.brand img{width:42px;height:42px}}
+.brand b{white-space:nowrap}
+@media(max-width:620px){.hero{padding-top:54px}}
+@media(max-width:400px){.wrap.nav{padding:0 14px;gap:8px}.brand{gap:7px}.brand img{width:34px;height:34px}.brand b{font-size:14px}.acts{gap:5px}.entrar{padding:8px}.nav .cta{padding:10px 11px;font-size:10px;letter-spacing:.04em}.menu-btn{padding:8px 9px;font-size:11px}}
+@media(max-width:345px){.nav .entrar{display:none}}
 </style>
+<script type="application/ld+json">
+{
+ "@context": "https://schema.org",
+ "@graph": [
+  {
+   "@type": [
+    "NGO",
+    "Organization"
+   ],
+   "@id": "https://gotasdeflor.org.br/#organizacao",
+   "name": "Programa Social Gotas de Flor com Amor",
+   "alternateName": [
+    "Gotas de Flor com Amor",
+    "Gotas de Flor",
+    "CCA Gotas de Flor com Amor"
+   ],
+   "url": "https://gotasdeflor.org.br/",
+   "logo": {
+    "@type": "ImageObject",
+    "url": "https://gotasdeflor.org.br/img/logo-gotas.png",
+    "width": 813,
+    "height": 813
+   },
+   "image": "https://gotasdeflor.org.br/img/og-gotas.jpg",
+   "description": "ONG que atende 130 crianças de 6 a 14 anos na região do Brooklin e Campo Belo, em São Paulo, com refeições, oficinas e acolhimento.",
+   "foundingDate": "1993",
+   "taxID": "71.740.732/0001-66",
+   "telephone": "+55-11-5093-0883",
+   "email": "gotasdeflor@gotasdeflor.org.br",
+   "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Rua Vicente Leporace, 495",
+    "addressLocality": "São Paulo",
+    "addressRegion": "SP",
+    "addressCountry": "BR"
+   },
+   "contactPoint": {
+    "@type": "ContactPoint",
+    "contactType": "atendimento",
+    "telephone": "+55-11-98879-2324",
+    "url": "https://wa.me/5511988792324",
+    "availableLanguage": "pt-BR"
+   },
+   "areaServed": [
+    {
+     "@type": "Place",
+     "name": "Campo Belo, São Paulo - SP"
+    },
+    {
+     "@type": "Place",
+     "name": "Brooklin, São Paulo - SP"
+    }
+   ],
+   "potentialAction": {
+    "@id": "https://gotasdeflor.org.br/#doar"
+   }
+  },
+  {
+   "@type": "WebSite",
+   "@id": "https://gotasdeflor.org.br/#site",
+   "name": "Gotas de Flor com Amor",
+   "url": "https://gotasdeflor.org.br/",
+   "inLanguage": "pt-BR",
+   "publisher": {
+    "@id": "https://gotasdeflor.org.br/#organizacao"
+   }
+  },
+  {
+   "@type": "DonateAction",
+   "@id": "https://gotasdeflor.org.br/#doar",
+   "name": "Doar para o Gotas de Flor com Amor",
+   "target": "https://gotasdeflor.org.br/#como-ajudar",
+   "recipient": {
+    "@id": "https://gotasdeflor.org.br/#organizacao"
+   }
+  },
+  {
+   "@type": "FAQPage",
+   "@id": "https://gotasdeflor.org.br/#faq",
+   "inLanguage": "pt-BR",
+   "isPartOf": {
+    "@id": "https://gotasdeflor.org.br/#site"
+   },
+   "mainEntity": [
+    {
+     "@type": "Question",
+     "name": "Como funciona o apadrinhamento de uma criança?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Você escolhe um valor mensal a partir de R$ 60 e a criança que quer acompanhar, ou deixa a equipe indicar quem está esperando há mais tempo. Para proteger as crianças, o site mostra só o primeiro nome, a idade e os interesses. O pagamento é por Pix ou boleto. Toda semana você recebe um relatório com atividades, alimentação e fotos autorizadas pela família, além de cartas, desenhos e convites para eventos."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Quanto custa manter uma criança e para onde vai o dinheiro da doação?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Cada criança custa em média R$ 640 por mês. Desse valor, R$ 438 vão para equipe, educadores e oficinas, R$ 121 para alimentação, R$ 44 para estrutura e manutenção da casa e R$ 37 para gestão, contabilidade e bancos. É a média de janeiro a novembro de 2026, com 130 crianças atendidas, calculada sobre as contas pagas. As receitas e despesas completas estão na página de Transparência."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Como acompanho o impacto da minha doação?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Padrinhos e madrinhas recebem um relatório semanal com a presença, as atividades, a alimentação e as fotos autorizadas da criança que apoiam. Amigos do Gotas recebem um relatório mensal de impacto. Empresas recebem o relatório da atividade ou sala que patrocinam. As contas da organização ficam abertas na página de Transparência."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Minha empresa pode apoiar e abater a doação no Imposto de Renda?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Sim. A Empresa Amiga apoia com R$ 500 a R$ 5.000 por mês e pode patrocinar uma atividade ou sala. Empresas tributadas pelo Lucro Real podem deduzir doações a entidades como o Gotas até o limite de 2% do lucro operacional (Lei 9.249/1995, art. 13). A equipe envia a documentação, e o contador da empresa confirma o enquadramento."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Como ser voluntário e quais perfis estão abertos?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Escolha uma vaga no site, informe os dias e horários em que você pode ajudar e deixe seus dados: a equipe entra em contato para combinar o primeiro dia. As vagas abertas agora são: Coordenador de Voluntários, Gestor de novas parcerias, Obras, Organizador de Bazar, Nutricionista e Monitor de Beach Tênis. Também dá para oferecer outra habilidade. Antes de começar, pedimos o termo de adesão e a certidão de antecedentes criminais."
+     }
+    },
+    {
+     "@type": "Question",
+     "name": "Quem o Gotas de Flor com Amor atende e onde fica a sede?",
+     "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Atendemos 130 crianças de 6 a 14 anos do entorno da Av. Jornalista Roberto Marinho, entre o Brooklin e o Campo Belo, em São Paulo. A sede fica na Rua Vicente Leporace, 495, Campo Belo. O serviço é mantido em parceria com a Prefeitura de São Paulo (SMADS). Contato: telefone (11) 5093-0883 ou WhatsApp (11) 98879-2324."
+     }
+    }
+   ]
+  }
+ ]
+}
+</script>
+</head>
+<body>
+<a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
 <header id="hd">
   <div class="wrap nav">
-    <a class="brand" href="#topo"><img src="img/logo-gotas.png" alt="Gotas de Flor"><span><b>gotas de flor</b><small>cultive amor</small></span></a>
-    <nav class="pills">
+    <a class="brand" href="#topo"><img src="img/webp/logo-gotas-160.webp" width="50" height="50" alt=""><span><b>gotas de flor</b><small>cultive amor</small></span></a>
+    <nav class="pills" id="menu" aria-label="Principal">
       <a href="#quem-somos">Quem somos</a>
       <a href="#dia-a-dia">Dia a dia</a>
       <a href="#impacto">Transparência</a>
       <a href="#como-ajudar">Como ajudar</a>
       <a href="#voluntariado">Voluntariado</a>
     </nav>
-    <button class="menu-btn" onclick="document.getElementById('hd').classList.toggle('open')">Menu</button>
-    <div class="acts"><a class="entrar" href="app/" title="Acesso da equipe do Gotas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Entrar</span></a><a class="cta" href="#como-ajudar">Doe agora</a></div>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu" onclick="this.setAttribute('aria-expanded',document.getElementById('hd').classList.toggle('open'))">Menu</button>
+    <div class="acts"><a class="entrar" href="app/" title="Acesso da equipe do Gotas" aria-label="Entrar: acesso da equipe"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg><span>Entrar</span></a><a class="cta" href="#como-ajudar">Doe agora</a></div>
   </div>
 </header>
 
+<main id="conteudo" tabindex="-1">
 <section id="topo" class="hero">
   <div class="wrap">
-    <h1>Cultivamos amor, cidadania e futuro para <span class="c1">crianças</span>, <span class="c2">famílias</span> e <span class="c3">toda a comunidade</span></h1>
+    <h1>Cultivamos amor, cidadania e futuro para <span class="c1">crianças,</span> <span class="c2">famílias</span> e <span class="c3">toda a comunidade</span></h1>
     <p>Há mais de 30 anos o Gotas de Flor com Amor acolhe crianças de 6 a 14 anos no entorno da Av. Jornalista Roberto Marinho, entre o Brooklin e o Campo Belo, em São Paulo.</p>
     <div class="btns"><a class="cta" href="#como-ajudar">Apadrinhe uma criança</a><a class="ghost" href="#voluntariado">Seja voluntário</a></div>
   </div>
-  <div class="hero-img"><img src="img/hero-lousa.jpg" alt="Crianças do Gotas em atividade"><span>Turminha do Gotas em atividade</span></div>
+  <div class="hero-img"><img class="kb on" src="img/webp/joinha-640.webp" srcset="img/webp/joinha-320.webp 320w, img/webp/joinha-640.webp 640w, img/webp/joinha-960.webp 960w, img/webp/joinha-1400.webp 1400w" sizes="100vw" width="1400" height="933" alt="Menino sorri com a mão no queixo durante a refeição no Gotas" fetchpriority="high"><span>Turminha do Gotas</span></div>
 </section>
 
 <section id="quem-somos" class="light">
@@ -272,67 +452,67 @@ body{overflow-x:clip}
       <p>Tudo começou em 1992, com o trabalho voluntário de uma psicóloga e terapeuta floral com crianças que vendiam balas nos semáforos de São Paulo. Em 1993 o programa virou ONG. Hoje oferecemos refeições balanceadas, oficinas de arte, esporte, música, informática e cidadania, sempre guiados pelos valores humanos e pelo resgate da sensibilidade.</p>
       <div class="stats">
         <div class="stat"><b>30+</b><span>anos de história, desde 1993</span></div>
-        <div class="stat"><b>130</b><span>crianças de 6 a 14 anos atendidas<span class="chk">CONFERIR</span></span></div>
-        <div class="stat"><b>20</b><span>crianças e jovens no Abrigo Anália Franco<span class="chk">CONFERIR</span></span></div>
-        <div class="stat"><b>R$ 640</b><span>custo mensal de cada criança</span></div>
+        <div class="stat" data-k="criancas"><b>130</b><span>crianças de 6 a 14 anos atendidas</span></div>
+        <div class="stat wide" data-k="custo"><b>R$ 640</b><span>custo mensal de cada criança<small>média até nov/26</small></span></div>
       </div>
     </div>
-    <div class="photo reveal" style="height:560px"><img src="img/apadrinhe.jpg" style="object-position:82% 50%" alt="Criança no Gotas"></div>
+    <div class="photo reveal" style="height:560px"><img src="img/webp/apadrinhe-1400.webp" width="1400" height="330" loading="lazy" decoding="async" style="object-position:82% 50%" alt="Menina abraçada por uma voluntária do Gotas"></div>
   </div>
 </section>
 
-<nav class="dots" id="dots">
-  <a href="#b1" style="background:var(--aqua)"></a><a href="#b2" style="background:var(--orange)"></a><a href="#b3" style="background:var(--pink)"></a><a href="#b4" style="background:var(--blue)"></a><a href="#b5" style="background:var(--green)"></a><a href="#b6" style="background:var(--sun)"></a>
+<nav class="dots" id="dots" aria-label="Atividades do dia a dia">
+  <a href="#b1" aria-label="Acolhimento" style="background:var(--aqua)"></a><a href="#b2" aria-label="Capoeira e música" style="background:var(--orange)"></a><a href="#b3" aria-label="Artes" style="background:var(--pink)"></a><a href="#b4" aria-label="Informática" style="background:var(--blue)"></a><a href="#b5" aria-label="Horta e alimentação" style="background:var(--green)"></a><a href="#b6" aria-label="Esporte e yoga" style="background:var(--sun)"></a>
 </nav>
 
 <div id="dia-a-dia">
+  <h2 class="sr-only">Dia a dia no Gotas</h2>
   <section class="block" id="b1" style="--tint:#d8f3f5;--dot:var(--aqua)"><div class="wrap reveal">
     <div class="eyebrow">Dia a dia no Gotas · Acolhimento</div>
-    <h3>acolhimento<i></i>floral</h3>
+    <h3>acolhimento<i></i><span class="sr-only"> e </span>floral</h3>
     <p>As crianças chegam, recebem uma refeição balanceada e participam de uma roda de conversa. Quem quiser toma o floral, a terapia que deu origem ao Gotas e segue presente todos os dias.</p>
-    <div class="arc"><img src="img/joinha.jpg" alt="Criança sorrindo no acolhimento"></div>
+    <div class="arc"><img src="img/webp/joinha-640.webp" srcset="img/webp/joinha-320.webp 320w, img/webp/joinha-640.webp 640w, img/webp/joinha-960.webp 960w, img/webp/joinha-1400.webp 1400w" sizes="(max-width:680px) 128vw, 860px" width="1400" height="933" alt="Menino sorri com a mão no queixo durante a refeição no Gotas" loading="lazy" decoding="async"></div>
   </div></section>
   <section class="block" id="b2" style="--tint:#ffe9cc;--dot:var(--orange)"><div class="wrap reveal">
     <div class="eyebrow">Cultura brasileira · Corpo e música</div>
-    <h3>capoeira<i></i>música</h3>
+    <h3>capoeira<i></i><span class="sr-only"> e </span>música</h3>
     <p>Golpes, roda e instrumentos: a capoeira valoriza a cultura brasileira, desenvolve coordenação e ensina a respeitar o corpo e o espaço do outro.</p>
     <div class="who">Atividade apoiada por: <u>espaço para a empresa patrocinadora</u></div>
-    <div class="arc"><img src="img/capoeira-1.jpg" alt="Aula de capoeira"></div>
+    <div class="arc"><img src="img/webp/capoeira-1-640.webp" srcset="img/webp/capoeira-1-320.webp 320w, img/webp/capoeira-1-640.webp 640w, img/webp/capoeira-1-960.webp 934w" sizes="(max-width:680px) 86vw, 570px" width="934" height="1400" alt="Adolescente faz uma parada de mão de capoeira na quadra" loading="lazy" decoding="async"></div>
   </div></section>
   <section class="block" id="b3" style="--tint:#ffdbe5;--dot:var(--pink)"><div class="wrap reveal">
     <div class="eyebrow">Oficinas de arte · Criatividade</div>
-    <h3>artes<i></i>criatividade</h3>
+    <h3>artes<i></i><span class="sr-only"> e </span>criatividade</h3>
     <p>Pintura, desenho e trabalhos manuais para expressar sentimentos, desenvolver talentos e fortalecer a autoestima.</p>
-    <div class="arc"><img src="img/pintura.jpg" alt="Aula de artes"></div>
+    <div class="arc"><img src="img/webp/pintura-640.webp" srcset="img/webp/pintura-320.webp 320w, img/webp/pintura-640.webp 640w, img/webp/pintura-960.webp 960w" sizes="(max-width:680px) 86vw, 570px" width="1400" height="1400" alt="Mão de criança colorindo um desenho com lápis amarelo" loading="lazy" decoding="async"></div>
   </div></section>
   <section class="block" id="b4" style="--tint:#dfe2ff;--dot:var(--blue)"><div class="wrap reveal">
     <div class="eyebrow">Inclusão digital · Mercado de trabalho</div>
-    <h3>informática<i></i>futuro</h3>
+    <h3>informática<i></i><span class="sr-only"> e </span>futuro</h3>
     <p>Primeiros passos no computador, pesquisa, segurança na internet e iniciação ao mercado de trabalho para os maiores.</p>
-    <div class="arc"><img src="img/padrinho.jpg" alt="Criança aprendendo com voluntário"></div>
+    <div class="arc"><img src="img/webp/padrinho-640.webp" srcset="img/webp/padrinho-320.webp 320w, img/webp/padrinho-640.webp 640w, img/webp/padrinho-960.webp 960w, img/webp/padrinho-1400.webp 1400w" sizes="(max-width:680px) 128vw, 860px" width="1400" height="933" alt="Menino de óculos à mesa ao lado de um voluntário adulto" loading="lazy" decoding="async"></div>
   </div></section>
   <section class="block" id="b5" style="--tint:#d6f5e4;--dot:var(--green)"><div class="wrap reveal">
     <div class="eyebrow">Horta comunitária · Comida de verdade</div>
-    <h3>horta<i></i>alimentação</h3>
+    <h3>horta<i></i><span class="sr-only"> e </span>alimentação</h3>
     <p>As crianças plantam, colhem e aprendem de onde vem a comida. No sistema novo, cada refeição servida é registrada com seus nutrientes.</p>
-    <div class="arc"><img src="img/horta-1.jpg" alt="Crianças na horta"></div>
+    <div class="arc"><img src="img/webp/horta-1-640.webp" srcset="img/webp/horta-1-320.webp 320w, img/webp/horta-1-640.webp 640w, img/webp/horta-1-960.webp 960w" sizes="(max-width:680px) 86vw, 570px" width="1400" height="1400" alt="Três meninas plantam mudas na terra da horta" loading="lazy" decoding="async"></div>
   </div></section>
   <section class="block" id="b6" style="--tint:#fff1c2;--dot:var(--sun)"><div class="wrap reveal">
     <div class="eyebrow">Esporte · Yoga · Bem-estar</div>
-    <h3>esporte<i></i>equilíbrio</h3>
+    <h3>esporte<i></i><span class="sr-only"> e </span>equilíbrio</h3>
     <p>Esportes coletivos e yoga para trabalhar o corpo, a concentração e a convivência.</p>
-    <div class="arc"><img src="img/yoga.jpg" alt="Aula de yoga"></div>
+    <div class="arc"><img src="img/webp/yoga-640.webp" srcset="img/webp/yoga-320.webp 320w, img/webp/yoga-640.webp 640w, img/webp/yoga-960.webp 960w, img/webp/yoga-1400.webp 1400w" sizes="(max-width:680px) 128vw, 860px" width="1400" height="1050" alt="Crianças se equilibram em uma perna só na aula de yoga" loading="lazy" decoding="async"></div>
   </div></section>
 </div>
 
 <section id="impacto" class="dark">
   <div class="wrap">
     <div class="eyebrow">Transparência</div>
-    <h2>Cada real doado, <b>rastreado</b>. Cada semana, <b>um relatório</b>.</h2>
+    <h2>Cada real doado, <b>rastreado.</b> Cada semana, <b>um relatório.</b></h2>
     <p class="lead">Professores e voluntários registram presença, atividades, fotos e refeições. O padrinho ou a madrinha recebe toda semana um relatório com o que a sua criança viveu, e cada empresa vê o impacto da atividade que apoia.</p>
     <div class="grid2">
       <div class="card reveal">
-        <h4>Para onde vai a sua doação</h4>
+        <h3 class="card-t">Para onde vai a sua doação</h3>
         <div class="big">R$ 640 <small>/ criança / mês</small></div>
         <div class="bars">
           <div class="bar"><label><span>Equipe, educadores e oficinas</span><span>R$ 438</span></label><div><span style="width:68.4%;background:var(--aqua)"></span></div></div>
@@ -342,21 +522,21 @@ body{overflow-x:clip}
         </div>
         <p class="note">Média mensal de jan/2026 a nov/2026, com 130 crianças atendidas, a partir das contas pagas no Conta Azul.</p>
         <p class="note" style="margin-top:4px"><a href="/transparencia/">Veja as receitas e despesas completas</a></p>
-        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:26px;text-align:center">
-          <div class="card" style="padding:16px"><b style="font-size:24px">—</b><div class="note" style="margin:4px 0 0;opacity:.75">refeições no mês</div></div>
-          <div class="card" style="padding:16px"><b style="font-size:24px">—</b><div class="note" style="margin:4px 0 0;opacity:.75">presença média</div></div>
-          <div class="card" style="padding:16px"><b style="font-size:24px">—</b><div class="note" style="margin:4px 0 0;opacity:.75">horas de oficina</div></div>
+        <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:26px;text-align:center">
+          <div class="card" style="padding:16px" data-ind="refeicoes"><b style="font-size:24px">173 mil</b><div class="note" style="margin:4px 0 0;opacity:.75">reais em alimentação, jan a nov/2026</div></div>
+          <div class="card" style="padding:16px" data-ind="presenca"><b style="font-size:24px">130</b><div class="note" style="margin:4px 0 0;opacity:.75">crianças atendidas</div></div>
+          <div class="card" style="padding:16px" data-ind="oficinas"><b style="font-size:24px">626 mil</b><div class="note" style="margin:4px 0 0;opacity:.75">reais em equipe e oficinas, jan a nov/2026</div></div>
         </div>
       </div>
       <div class="reveal">
         <div class="report">
-          <div class="rep-top"><img src="img/joinha.jpg" alt=""><div><b>A semana da sua afilhada</b><small>Exemplo do relatório semanal ao padrinho</small></div></div>
+          <div class="rep-top"><img src="img/webp/joinha-640.webp" srcset="img/webp/joinha-320.webp 320w, img/webp/joinha-640.webp 640w, img/webp/joinha-960.webp 960w, img/webp/joinha-1400.webp 1400w" sizes="81px" width="1400" height="933" alt="Menino sorri com a mão no queixo durante a refeição no Gotas" loading="lazy" decoding="async"><div><b>A semana da sua afilhada</b><small>Exemplo do relatório semanal ao padrinho</small></div></div>
           <div class="rep-body">
             <div class="rep-k"><div><b>5/5</b><span>dias presente</span></div><div><b>7</b><span>atividades</span></div><div><b>10</b><span>refeições</span></div></div>
             <div class="rep-ph">
-              <img src="img/capoeira-2.jpg" alt="">
-              <img src="img/artes.jpg" alt="">
-              <img src="img/esportes.jpg" alt="">
+              <img src="img/webp/capoeira-2-640.webp" srcset="img/webp/capoeira-2-320.webp 320w, img/webp/capoeira-2-640.webp 640w, img/webp/capoeira-2-960.webp 960w, img/webp/capoeira-2-1400.webp 1400w" sizes="240px" width="1400" height="933" alt="Professor mostra um golpe de capoeira para as crianças" loading="lazy" decoding="async">
+              <img src="img/webp/artes-640.webp" srcset="img/webp/artes-320.webp 320w, img/webp/artes-640.webp 640w, img/webp/artes-960.webp 960w" sizes="150px" width="1400" height="1400" alt="Crianças pintam juntas um jacaré de papel machê" loading="lazy" decoding="async">
+              <img src="img/webp/esportes-640.webp" srcset="img/webp/esportes-320.webp 320w, img/webp/esportes-640.webp 640w, img/webp/esportes-960.webp 960w" sizes="150px" width="1400" height="1400" alt="Crianças jogam xadrez gigante e basquete no pátio" loading="lazy" decoding="async">
             </div>
             <div class="rep-h">O que ela fez</div>
             <ul class="rep-list"><li>Capoeira: aprendeu a tocar o pandeiro na roda</li><li>Artes: autorretrato com lápis de cor</li><li>Horta: colheu alface para o almoço</li></ul>
@@ -417,28 +597,16 @@ body{overflow-x:clip}
   <div class="wrap">
     <div class="center reveal"><div class="eyebrow">Voluntariado</div><h2 style="font-weight:300;font-size:clamp(30px,4vw,54px);letter-spacing:-.02em;margin:14px 0">Precisamos de <b style="font-weight:600;color:var(--teal)">você</b> nestas atividades</h2></div>
     <div class="needs">
-      <div class="need reveal"><span class="em">🥗</span><div><b>Nutricionista</b><span>Montar cardápios e acompanhar os nutrientes das refeições.</span><span class="urg">Urgente</span></div></div>
-      <div class="need reveal"><span class="em">💻</span><div><b>Professor(a) de informática</b><span>Uma tarde por semana com a turma de 10 a 14 anos.</span><span class="urg">Urgente</span></div></div>
-      <div class="need reveal"><span class="em">📷</span><div><b>Fotógrafo(a)</b><span>Registrar as atividades para os relatórios dos padrinhos.</span><span class="urg ok">Aberta</span></div></div>
-      <div class="need reveal"><span class="em">🧠</span><div><b>Psicólogo(a)</b><span>Apoio às famílias e rodas de conversa.</span><span class="urg ok">Aberta</span></div></div>
-      <div class="need reveal"><span class="em">📚</span><div><b>Reforço escolar</b><span>Leitura, escrita e matemática para os menores.</span><span class="urg ok">Aberta</span></div></div>
-      <div class="need reveal"><span class="em">🔧</span><div><b>Reparos e manutenção</b><span>Hidráulica, elétrica e pequenos consertos na sede.</span><span class="urg ok">Aberta</span></div></div>
+      <a class="need reveal" href="#vaga-coordenador-de-voluntarios" style="text-decoration:none;color:inherit;cursor:pointer"><span class="em">🤝</span><div><b>Coordenador de Voluntários</b><span>Todos os meses recebemos mensagens de Amigos do Gotas querendo fazer algum trabalho voluntário. Precisamos de alguém para coordenar todos esses pedidos e gerenciar a nossa rede de voluntários. Topa ser essa pessoa? :) Clique em “Quero ajudar” e preencha o formulário.</span><span class="urg ok">Aberta</span> <span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>
+      <a class="need reveal" href="#vaga-gestor-de-novas-parcerias" style="text-decoration:none;color:inherit;cursor:pointer"><span class="em">🤝</span><div><b>Gestor de novas parcerias</b><span>Precisamos de um gerente comercial para visitar empresas e comércios da região e entender como eles podem nos ajudar! Seja com itens, dinheiro ou voluntários, muitas empresas estão dispostas a melhorar nossa comunidade e nós queremos ser o caminho.</span><span class="urg ok">Aberta</span> <span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>
+      <a class="need reveal" href="#vaga-obras" style="text-decoration:none;color:inherit;cursor:pointer"><span class="em">🤝</span><div><b>Obras!</b><span>Estamos sempre precisando de eletricistas, pedreiros, serralheiros, encanadores e profissionais de várias outras especialidades para manter nossa sede linda e funcional para as crianças.</span><span class="urg ok">Aberta</span> <span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>
+      <a class="need reveal" href="#vaga-organizador-de-bazar" style="text-decoration:none;color:inherit;cursor:pointer"><span class="em">🤝</span><div><b>Organizador de Bazar</b><span>Temos muitas doações de roupas e utensílios que não podem ser usados pelas nossas crianças. A nossa maneira de dar destinação é monetizar por meio de um bazar para as famílias da comunidade. Precisamos de alguém para organizar, precificar as doações e gerenciar tudo. :)</span><span class="urg ok">Aberta</span> <span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>
+      <a class="need reveal" href="#vaga-nutricionista" style="text-decoration:none;color:inherit;cursor:pointer"><span class="em">🤝</span><div><b>Nutricionista</b><span>Você entende tudo de alimentação saudável? Nós precisamos que você nos ajude a montar o melhor cardápio possível para as nossas crianças!</span><span class="urg ok">Aberta</span> <span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>
+      <a class="need reveal" href="#vaga-monitor-de-beach-tenis" style="text-decoration:none;color:inherit;cursor:pointer"><span class="em">🤝</span><div><b>Monitor de Beach Tênis</b><span>Às segundas (8:30 até 10:30) e às quintas (13:30 até 15:30), nossas crianças vão de van para uma quadra aqui pertinho. Precisamos de jogadores não tão bons, mas muito animados para acompanhar a garotada nas quadras!</span><span class="urg ok">Aberta</span> <span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>
+      <a class="need reveal" href="#vaga-outra" style="text-decoration:none;color:inherit;cursor:pointer;border-style:dashed"><span class="em">🤝</span><div><b>Não achei a minha área</b><span>Conte o que você sabe fazer e a equipe encontra um lugar para você.</span><span class="urg" style="background:#e6f6f7;color:#17605e">Quero ajudar →</span></div></a>
     </div>
     <p class="center" style="font-size:12px;color:var(--muted);margin-top:14px">As vagas são atualizadas pela equipe do Gotas.</p>
 
-    <div class="signup reveal">
-      <div><h3>Faça parte em <b>2 minutos</b></h3><p>Cadastre-se como voluntário ou doador. A equipe do Gotas entra em contato e, se você for apadrinhar, mostra as crianças que aguardam um padrinho.</p></div>
-      <div>
-        <div class="tabs" id="tabs"><button class="on" data-t="v">Quero ser voluntário</button><button data-t="d">Quero doar</button></div>
-        <form onsubmit="event.preventDefault();alert('Protótipo: no site final este cadastro vai direto para o sistema do Gotas.')">
-          <input placeholder="Nome completo" class="full">
-          <input placeholder="E-mail" type="email"><input placeholder="WhatsApp">
-          <select id="sel" class="full"><option>Pessoa física</option><option>Empresa (PJ)</option></select>
-          <select id="area" class="full"><option>Área de interesse: Nutrição</option><option>Informática</option><option>Fotografia</option><option>Psicologia</option><option>Reforço escolar</option><option>Reparos</option><option>Outra</option></select>
-          <button>Enviar cadastro</button>
-        </form>
-      </div>
-    </div>
   </div>
 </section>
 
@@ -446,24 +614,39 @@ body{overflow-x:clip}
   <div class="wrap">
     <div class="center reveal"><div class="eyebrow">Histórias inspiradoras</div><h2 style="font-weight:300;font-size:clamp(30px,4vw,54px);letter-spacing:-.02em;margin-top:14px">Quem passou pelo Gotas <b style="font-weight:600;color:var(--orange)">conta</b></h2></div>
     <div class="st-grid">
-      <div class="st reveal"><img src="img/madrinha.jpg" alt=""><div><b>Amanda, a ex-gotinha</b><p>Entrou no Gotas aos 6 anos e hoje, aos 19, conta como os professores marcaram a sua vida.</p></div></div>
-      <div class="st reveal"><img src="img/horta-2.jpg" alt=""><div><b>Adilson, o cuidador do jardim</b><p>Pai da Daphine, conheceu o Gotas pela filha e se tornou um voluntário muito especial.</p></div></div>
-      <div class="st reveal"><img src="img/padrinho.jpg" alt=""><div><b>Priscila e a Festa Solidária</b><p>Mãe de gêmeos, transformou a festa de 8 anos dos filhos numa grande ação de doação.</p></div></div>
+      <div class="st reveal"><img src="img/webp/madrinha-640.webp" srcset="img/webp/madrinha-320.webp 320w, img/webp/madrinha-640.webp 640w, img/webp/madrinha-960.webp 960w" sizes="(max-width:620px) 92vw, 390px" width="1400" height="1400" alt="Voluntária tira uma selfie com um adolescente do Gotas" loading="lazy" decoding="async"><div><b>Amanda, a ex-gotinha</b><p>Entrou no Gotas aos 6 anos e hoje, aos 19, conta como os professores marcaram a sua vida.</p></div></div>
+      <div class="st reveal"><img src="img/webp/horta-2-640.webp" srcset="img/webp/horta-2-320.webp 320w, img/webp/horta-2-640.webp 640w, img/webp/horta-2-960.webp 960w, img/webp/horta-2-1400.webp 1400w" sizes="(max-width:620px) 92vw, 390px" width="1400" height="1112" alt="Três meninas plantam mudas juntas na horta comunitária" loading="lazy" decoding="async"><div><b>Adilson, o cuidador do jardim</b><p>Pai da Daphine, conheceu o Gotas pela filha e se tornou um voluntário muito especial.</p></div></div>
+      <div class="st reveal"><img src="img/webp/padrinho-640.webp" srcset="img/webp/padrinho-320.webp 320w, img/webp/padrinho-640.webp 640w, img/webp/padrinho-960.webp 960w, img/webp/padrinho-1400.webp 1400w" sizes="(max-width:620px) 92vw, 390px" width="1400" height="933" alt="Menino de óculos à mesa ao lado de um voluntário adulto" loading="lazy" decoding="async"><div><b>Priscila e a Festa Solidária</b><p>Mãe de gêmeos, transformou a festa de 8 anos dos filhos numa grande ação de doação.</p></div></div>
     </div>
     <div class="logos reveal"><div class="eyebrow">Empresas que cultivam amor com a gente</div>
       <div class="row">
-        <img src="img/apoiadores/apoiador-1.jpg" alt=""><img src="img/apoiadores/apoiador-2.jpg" alt=""><img src="img/apoiadores/apoiador-3.jpg" alt=""><img src="img/apoiadores/apoiador-4.jpg" alt=""><img src="img/apoiadores/apoiador-6.jpg" alt=""><img src="img/apoiadores/apoiador-7.jpg" alt=""><img src="img/apoiadores/apoiador-8.jpg" alt=""><img src="img/apoiadores/apoiador-9.jpg" alt=""><img src="img/apoiadores/apoiador-10.jpg" alt="">
+        <img src="img/apoiadores/apoiador-1.webp" width="289" height="185" loading="lazy" decoding="async" alt="Bonadeu Informática"><img src="img/apoiadores/apoiador-2.webp" width="289" height="185" loading="lazy" decoding="async" alt="Salesforce"><img src="img/apoiadores/apoiador-3.webp" width="289" height="185" loading="lazy" decoding="async" alt="Néctar Homeopatia e Florais"><img src="img/apoiadores/apoiador-4.webp" width="289" height="185" loading="lazy" decoding="async" alt="Corelaw"><img src="img/apoiadores/apoiador-6.webp" width="254" height="244" loading="lazy" decoding="async" alt="Ararêtama Florais da Mata Atlântica"><img src="img/apoiadores/apoiador-7.webp" width="254" height="244" loading="lazy" decoding="async" alt="Embaquim"><img src="img/apoiadores/apoiador-8.webp" width="254" height="244" loading="lazy" decoding="async" alt="Essências Florais"><img src="img/apoiadores/apoiador-9.webp" width="289" height="185" loading="lazy" decoding="async" alt="Dedalus"><img src="img/apoiadores/apoiador-10.webp" width="289" height="185" loading="lazy" decoding="async" alt="Citrix">
       </div>
     </div>
   </div>
 </section>
 
+<section id="faq" class="faq">
+  <div class="wrap">
+    <div class="center"><div class="eyebrow">Perguntas frequentes</div><h2>Tire suas <b>dúvidas</b></h2></div>
+    <div class="faq-l">
+      <details open><summary><h3>Como funciona o apadrinhamento de uma criança?</h3></summary><p>Você escolhe um valor mensal a partir de R$ 60 e a criança que quer acompanhar, ou deixa a equipe indicar quem está esperando há mais tempo. Para proteger as crianças, o site mostra só o primeiro nome, a idade e os interesses. O pagamento é por Pix ou boleto. Toda semana você recebe um relatório com atividades, alimentação e fotos autorizadas pela família, além de cartas, desenhos e convites para eventos. <a href="#doar-padrinho">Quero apadrinhar</a></p></details>
+      <details><summary><h3>Quanto custa manter uma criança e para onde vai o dinheiro da doação?</h3></summary><p>Cada criança custa em média R$ 640 por mês. Desse valor, <span data-tr="educacao">R$ 438</span> vão para equipe, educadores e oficinas, <span data-tr="alimentacao">R$ 121</span> para alimentação, <span data-tr="estrutura">R$ 44</span> para estrutura e manutenção da casa e <span data-tr="gestao">R$ 37</span> para gestão, contabilidade e bancos. É a média de <span data-tr="periodo">janeiro a novembro de 2026</span>, com <span data-tr="criancas">130</span> crianças atendidas, calculada sobre as contas pagas. As receitas e despesas completas estão na página de <a href="/transparencia/">Transparência</a>.</p></details>
+      <details><summary><h3>Como acompanho o impacto da minha doação?</h3></summary><p>Padrinhos e madrinhas recebem um relatório semanal com a presença, as atividades, a alimentação e as fotos autorizadas da criança que apoiam. Amigos do Gotas recebem um relatório mensal de impacto. Empresas recebem o relatório da atividade ou sala que patrocinam. As contas da organização ficam abertas na página de <a href="/transparencia/">Transparência</a>.</p></details>
+      <details><summary><h3>Minha empresa pode apoiar e abater a doação no Imposto de Renda?</h3></summary><p>Sim. A Empresa Amiga apoia com R$ 500 a R$ 5.000 por mês e pode patrocinar uma atividade ou sala. Empresas tributadas pelo Lucro Real podem deduzir doações a entidades como o Gotas até o limite de 2% do lucro operacional (Lei 9.249/1995, art. 13). A equipe envia a documentação, e o contador da empresa confirma o enquadramento. <a href="#doar-empresa">Quero ser Empresa Amiga</a></p></details>
+      <details><summary><h3>Como ser voluntário e quais perfis estão abertos?</h3></summary><p>Escolha uma vaga no site, informe os dias e horários em que você pode ajudar e deixe seus dados: a equipe entra em contato para combinar o primeiro dia. As vagas abertas agora são: <span data-tr="vagas">Coordenador de Voluntários, Gestor de novas parcerias, Obras, Organizador de Bazar, Nutricionista e Monitor de Beach Tênis</span>. Também dá para oferecer outra habilidade. Antes de começar, pedimos o termo de adesão e a certidão de antecedentes criminais. <a href="#voluntariado">Ver vagas</a></p></details>
+      <details><summary><h3>Quem o Gotas de Flor com Amor atende e onde fica a sede?</h3></summary><p>Atendemos <span data-tr="criancas">130</span> crianças de 6 a 14 anos do entorno da Av. Jornalista Roberto Marinho, entre o Brooklin e o Campo Belo, em São Paulo. A sede fica na Rua Vicente Leporace, 495, Campo Belo. O serviço é mantido em parceria com a Prefeitura de São Paulo (SMADS). Contato: telefone (11) 5093-0883 ou WhatsApp (11) 98879-2324.</p></details>
+    </div>
+  </div>
+</section>
+</main>
+
 <footer id="contato">
   <div class="wrap">
     <div class="foot">
       <div><h2>Toda criança merece <b>oportunidades iguais</b> para ter sucesso na vida.</h2><a class="cta" href="#como-ajudar" style="display:inline-block;margin-top:26px">Doe agora</a></div>
-      <div><h5>Contato</h5><p>Telefone: 11 5093-0883</p><a href="https://wa.me/5511988792324">WhatsApp: 11 98879-2324</a><a href="mailto:gotasdeflor@gotasdeflor.org.br">gotasdeflor@gotasdeflor.org.br</a><p>Brooklin / Campo Belo · São Paulo, SP</p></div>
-      <div><h5>Navegue</h5><a href="#quem-somos">Quem somos</a><a href="/transparencia/">Transparência</a><a href="#como-ajudar">Como ajudar</a><a href="#voluntariado">Voluntariado</a><a href="app/">Acesso da equipe (entrar)</a></div>
+      <div><h3>Contato</h3><p>Telefone: 11 5093-0883</p><a href="https://wa.me/5511988792324">WhatsApp: 11 98879-2324</a><a href="mailto:gotasdeflor@gotasdeflor.org.br">gotasdeflor@gotasdeflor.org.br</a><p>Brooklin / Campo Belo · São Paulo, SP</p></div>
+      <div><h3>Navegue</h3><a href="#quem-somos">Quem somos</a><a href="/transparencia/">Transparência</a><a href="#como-ajudar">Como ajudar</a><a href="#voluntariado">Voluntariado</a><a href="app/">Acesso da equipe (entrar)</a></div>
     </div>
     <div class="copy"><span>© Programa Social Gotas de Flor com Amor · Fundado em 1993 · CNPJ 71.740.732/0001-66</span><span>Rua Vicente Leporace, 495 · Campo Belo · São Paulo, SP</span></div>
     <div class="copy" style="margin-top:8px"><span>CCA Gotas de Flor com Amor: serviço mantido em parceria com a Prefeitura de São Paulo (SMADS)</span><span><a href="/transparencia/">Transparência</a> · <a href="/privacidade/">Política de privacidade</a></span></div>
@@ -490,7 +673,6 @@ body{overflow-x:clip}
   links.forEach(function(a,i){a.addEventListener('click',function(e){e.preventDefault();var top=area.getBoundingClientRect().top+scrollY,y=wheel?top+((i+.5)/n)*(area.offsetHeight-innerHeight):bl[i].getBoundingClientRect().top+scrollY-78;scrollTo({top:y,behavior:'smooth'})})});
   addEventListener('scroll',q,{passive:true});addEventListener('resize',function(){modo();q()});modo();u();
   var ch=document.querySelectorAll('#amigo button');ch.forEach(function(b){b.onclick=function(){ch.forEach(function(x){x.classList.remove('on')});b.classList.add('on');document.getElementById('amigoP').innerHTML='R$ '+b.textContent+' <small>/ mês</small>'}});
-  var tb=document.querySelectorAll('#tabs button');tb.forEach(function(b){b.onclick=function(){tb.forEach(function(x){x.classList.remove('on')});b.classList.add('on');var d=b.dataset.t==='d';document.getElementById('area').innerHTML=d?'<option>Quero apadrinhar uma criança</option><option>Amigo do Gotas: R$ 50/mês</option><option>Amigo do Gotas: R$ 100/mês</option><option>Amigo do Gotas: R$ 500/mês</option><option>Empresa Amiga: R$ 500 a R$ 5.000/mês</option>':'<option>Área de interesse: Nutrição</option><option>Informática</option><option>Fotografia</option><option>Psicologia</option><option>Reforço escolar</option><option>Reparos</option><option>Outra</option>'}});
   var secs=['quem-somos','dia-a-dia','impacto','como-ajudar','voluntariado','historias'],pl=document.querySelectorAll('.pills a');
   window.addEventListener('scroll',function(){var cur='';secs.forEach(function(s){var el=document.getElementById(s);if(el.getBoundingClientRect().top<140)cur=s});pl.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+cur)})});
 })();
@@ -537,7 +719,13 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
 #gchat input{width:auto;color:var(--ink);background:#fff;flex:1;border:1px solid #dfe2ee;border-radius:99px;padding:10px 14px;font:13.5px Montserrat,Arial,sans-serif;outline:none}
 #gchat form button{grid-column:auto;border:0;border-radius:99px;background:var(--orange);color:#fff;font:600 13px Montserrat,Arial,sans-serif;letter-spacing:0;text-transform:none;padding:0 16px;cursor:pointer}
 #gchat .ft{font-size:10.5px;color:var(--muted);text-align:center;padding:0 12px 10px;background:#fff}
-@media(max-width:600px){#gchatb span{display:none}#gcookie{right:18px;max-width:none}}
+#gcookie{left:50%;transform:translateX(-50%);bottom:12px;width:min(860px,calc(100vw - 24px));max-width:none;padding:12px 16px;border-radius:16px}
+#gcookie.on{display:flex!important;align-items:center;gap:18px}
+#gcookie b{display:inline;font-size:13px;margin:0 4px 0 0}#gcookie .tx{flex:1}#gcookie .bt{margin:0;flex:none}#gcookie .bt button{white-space:nowrap;padding:9px 16px}
+#gchatb{flex-direction:row-reverse;gap:14px;transition:opacity .2s,visibility .2s}
+#gchatb.mini:not(:hover):not(:focus-visible){clip-path:inset(0 0 0 calc(100% - 48px) round 99px)}
+#gchatb.fora{opacity:0;visibility:hidden}
+@media(max-width:700px){#gcookie{padding:12px 14px;font-size:12px;line-height:1.45}#gcookie.on{flex-direction:column;align-items:stretch;gap:10px}#gchatb{padding:12px 14px;right:12px;bottom:12px}#gchatb span{display:none}#gchatb.mini:not(:hover):not(:focus-visible){clip-path:none}}
 .stats .stat.wide{grid-column:1/-1}.stats .stat small{display:block;font-size:11px;font-weight:600;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
 @media(max-width:900px){.stats .stat.wide{flex-basis:100%}}
 #gdoar{position:fixed;inset:0;z-index:80;background:var(--paper,#f7f8fb);overflow:auto;display:none;font-family:Montserrat,Arial,sans-serif;color:var(--ink)}
@@ -603,16 +791,15 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
 
 <div id="gdoar" role="dialog" aria-modal="true" aria-label="Doar"><div class="top"><button type="button" data-x>‹ Voltar ao site</button><b>🌼 GOTAS DE FLOR COM AMOR</b></div><div class="in"></div></div>
 <div id="gcookie" role="dialog" aria-label="Privacidade">
-  <b>Sua privacidade</b>
-  Usamos uma medição própria de acessos, sem guardar seu IP nem seu nome, para melhorar o site. Saiba mais na <a href="/privacidade/">Política de privacidade</a>.
+  <div class="tx"><b>Sua privacidade.</b> Usamos uma medição própria de acessos, sem guardar seu IP nem seu nome, para melhorar o site. Saiba mais na <a href="/privacidade/">Política de privacidade</a>.</div>
   <div class="bt"><button type="button" data-c="ess">Só o essencial</button><button type="button" class="p" data-c="all">Aceitar</button></div>
 </div>
-<button id="gchatb" type="button" aria-label="Abrir assistente">💬 <span>Tire suas dúvidas</span></button>
-<div id="gchat" aria-live="polite">
+<button id="gchatb" type="button" aria-label="Tire suas dúvidas: abrir assistente">💬 <span>Tire suas dúvidas</span></button>
+<div id="gchat" role="dialog" aria-label="Assistente do Gotas">
   <div class="hd"><div><b>Assistente do Gotas</b><small>uma IA que responde sobre a ONG</small></div><button type="button" aria-label="Fechar">×</button></div>
-  <div class="ms"><div class="m a">Oi! 🌼 Posso explicar como apadrinhar, doar ou ser voluntário no Gotas. O que você quer saber?</div>
+  <div class="ms" aria-live="polite"><div class="m a">Oi! 🌼 Posso explicar como apadrinhar, doar ou ser voluntário no Gotas. O que você quer saber?</div>
     <div class="sg"><button type="button">Como funciona o apadrinhamento?</button><button type="button">Quais as vagas de voluntário?</button><button type="button">Minha empresa pode ajudar?</button></div></div>
-  <form><input maxlength="800" placeholder="Escreva sua pergunta…" aria-label="Pergunta"><button>Enviar</button></form>
+  <form><label class="sr-only" for="gpergunta">Escreva sua pergunta para o Assistente do Gotas</label><input id="gpergunta" maxlength="800" placeholder="Escreva sua pergunta…"><button>Enviar</button></form>
   <div class="ft">Respostas automáticas de uma IA. Não escreva dados pessoais. <a href="/privacidade/">Privacidade</a> · Equipe: WhatsApp (11) 98879-2324.</div>
 </div>
 
@@ -628,14 +815,14 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
      7) vaga de voluntário em destaque quando passa pelo meio da tela -->
 <style>
 /* 1) topo */
-.hero-img{width:min(640px,90vw);max-width:none;height:420px;margin:70px auto 0;border-radius:320px 320px 0 0;background:#17304f;will-change:width,height,border-radius}
+.hero-img{width:min(640px,90vw);max-width:none;height:420px;margin:70px auto calc(100vh - 420px);border-radius:320px 320px 0 0;background:#17304f;will-change:width,height,border-radius}
 .hero-img .kb{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 1.6s ease;transform:scale(1.04)}
 .hero-img .kb.on{opacity:1;animation:gkb 9s ease-out forwards}
 .hero-img .kb:nth-child(even).on{animation-name:gkb2}
 @keyframes gkb{from{transform:scale(1.04) translate(0,0)}to{transform:scale(1.18) translate(-2%,-2%)}}
 @keyframes gkb2{from{transform:scale(1.18) translate(2%,1%)}to{transform:scale(1.04) translate(0,0)}}
 .hero-img span{z-index:3;top:auto;bottom:28px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.18)}
-@media(max-width:767px){.hero-img{height:300px;margin-top:50px}}
+@media(max-width:767px){.hero-img{height:300px;margin:50px auto calc(100vh - 300px)}}
 /* 2) números */
 .stat{will-change:transform}
 /* 4) barras */
@@ -656,7 +843,7 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
 .gs-soc-cards{position:absolute;left:6vw;top:50%;width:min(26vw,340px);height:0;z-index:3}
 .gs-soc-card{position:absolute;left:0;top:0;width:100%;transform:translateY(-50%) scale(.9);opacity:0;transition:opacity .6s,transform .6s;background:#fff;border-radius:26px;padding:12px;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 110px rgba(108,203,211,.25)}
 .gs-soc-card.on{opacity:1;transform:translateY(-50%) scale(1)}
-.gs-soc-card img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
+.gs-soc-card img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:18px}
 .gs-soc-card b{display:block;color:var(--navy);font-size:13px;letter-spacing:.08em;text-transform:uppercase;padding:12px 8px 4px}
 .gs-soc-wrap{position:relative;z-index:2;margin-left:auto;width:min(760px,56vw);padding-right:4vw}
 .gs-soc-wrap .eyebrow{color:var(--aqua)}
@@ -705,6 +892,12 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
 .gs-car-n{font-size:12px;font-weight:600;color:#c7cee0;min-width:52px;text-align:center}
 .gs-album{position:relative;min-width:0}
 .gs-book{position:relative;width:100%;aspect-ratio:4/3;max-height:520px;border-radius:22px;background:radial-gradient(circle at 50% 40%,rgba(108,203,211,.16),rgba(16,20,58,0) 70%);cursor:pointer}
+.gs-leve{overflow:hidden}
+.gs-pg{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.gs-pg img{height:92%;width:auto;aspect-ratio:1;object-fit:cover;border:10px solid #f3efe6;border-radius:6px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.gs-pg span{position:absolute;bottom:8%;background:rgba(16,20,58,.8);font-size:12px;font-weight:600;padding:5px 12px;border-radius:99px}
+.gs-leve button{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:1px solid rgba(0,0,0,.07);background:rgba(255,255,255,.85);color:#151a45;font-size:20px;cursor:pointer}
+.gs-leve button[data-d="-1"]{left:4px}.gs-leve button[data-d="1"]{right:4px}
 .gs-book-hint{text-align:center;font-size:12px;color:#c7cee0;margin-top:10px}
 @media(max-width:991px){.gs-med-grid{grid-template-columns:1fr;gap:70px}}
 @media(max-width:767px){.gs-med{padding:80px 16px 90px}.gs-car{--w:210px}}
@@ -727,7 +920,11 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
 </style>
 <script>
 (function(){
-  var IMG='img/';
+  /* mesmas fotos em WebP, na largura certa para cada lugar e com dimensões fixas (evita saltos na página) */
+  var DIM={'capoeira-1':[934,1400],'capoeira-2':[1400,933],joinha:[1400,933],padrinho:[1400,933],yoga:[1400,1050],'horta-2':[1400,1112]};
+  var ALT={"joinha": "Menino sorri com a mão no queixo durante a refeição no Gotas", "capoeira-1": "Adolescente faz uma parada de mão de capoeira na quadra", "capoeira-2": "Professor mostra um golpe de capoeira para as crianças", "pintura": "Mão de criança colorindo um desenho com lápis amarelo", "padrinho": "Menino de óculos à mesa ao lado de um voluntário adulto", "horta-1": "Três meninas plantam mudas na terra da horta", "horta-2": "Três meninas plantam mudas juntas na horta comunitária", "yoga": "Crianças se equilibram em uma perna só na aula de yoga", "madrinha": "Voluntária tira uma selfie com um adolescente do Gotas", "artes": "Crianças pintam juntas um jacaré de papel machê", "esportes": "Crianças jogam xadrez gigante e basquete no pátio"};
+  var foto=function(n,sizes,g){var d=DIM[n]||[1400,1400];return {src:'img/webp/'+n+'-640.webp',srcset:[320,640,960].concat(g?[1400]:[]).map(function(w){return 'img/webp/'+n+'-'+w+'.webp '+Math.min(w,d[0])+'w'}).join(', '),sizes:sizes,width:d[0],height:d[1],alt:ALT[n]||''}};
+  var tag=function(n,sizes){var f=foto(n,sizes);return '<img loading="lazy" decoding="async"'+Object.keys(f).map(function(k){return ' '+k+'="'+esc(f[k])+'"'}).join('')+'>'};
   var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
   var H=function(){return innerHeight}, W=function(){return document.documentElement.clientWidth};
 
@@ -735,9 +932,11 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
   var arch=document.querySelector('.hero-img');
   if(arch){var first=arch.querySelector('img'),cap=arch.querySelector('span');
     var fotos=[['joinha','Turminha do Gotas'],['capoeira-2','Roda de capoeira'],['padrinho','Aprendendo junto'],['yoga','Aula de yoga'],['horta-2','Mutirão na horta']];
-    if(first)first.remove();
-    var els=fotos.map(function(f,i){var im=document.createElement('img');im.className='kb'+(i?'':' on');im.alt=f[1];im.src=IMG+f[0]+'.jpg';if(i)im.loading='lazy';arch.insertBefore(im,cap||null);return im});
-    var k=0;setInterval(function(){if(document.hidden)return;els[k].classList.remove('on');k=(k+1)%els.length;void els[k].offsetWidth;els[k].classList.add('on');if(cap)cap.textContent=fotos[k][1]},6000);
+    /* a primeira foto já vem no HTML (LCP); as outras só baixam depois que a página carregou */
+    var els=[first];
+    var resto=function(){fotos.slice(1).forEach(function(f){var im=document.createElement('img'),a=foto(f[0],'100vw',true);im.className='kb';im.decoding='async';['alt','width','height','sizes','srcset','src'].forEach(function(k){im[k]=a[k]});arch.insertBefore(im,cap||null);els.push(im)})};
+    if(document.readyState==='complete')setTimeout(resto,1500);else addEventListener('load',function(){setTimeout(resto,1500)});
+    var k=0;setInterval(function(){if(document.hidden||els.length<2)return;els[k].classList.remove('on');k=(k+1)%els.length;void els[k].offsetWidth;els[k].classList.add('on');if(cap)cap.textContent=fotos[k][1]},6000);
     if(cap)cap.textContent=fotos[0][1];
   }
 
@@ -751,7 +950,7 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
   var soc;
   if(imp){soc=document.createElement('section');soc.className='gs-soc';soc.id='caminho';
     soc.innerHTML='<div class="gs-soc-pin"><div class="gs-soc-planet"></div><div class="gs-soc-stars"></div><div class="gs-soc-cards">'+
-      PASSOS.map(function(p){return '<div class="gs-soc-card"><img src="'+IMG+p[3]+'.jpg" alt="" loading="lazy"><b>'+esc(p[4])+'</b></div>'}).join('')+
+      PASSOS.map(function(p){return '<div class="gs-soc-card">'+tag(p[3],'(max-width:767px) 330px, 560px')+'<b>'+esc(p[4])+'</b></div>'}).join('')+
       '</div><div class="gs-soc-wrap"><div class="eyebrow">Transparência, passo a passo</div><h2 class="gs-soc-title">O caminho da sua <b>doação</b></h2><div class="gs-soc-list"><div class="gs-soc-line"><div class="gs-soc-fill"></div></div>'+
       PASSOS.map(function(p){return '<div class="gs-soc-item"><div class="gs-soc-tag">'+esc(p[0])+'</div><div class="gs-soc-sq"></div><div class="gs-soc-body"><h3>'+esc(p[1])+'</h3><div class="gs-soc-more"><p>'+esc(p[2])+'</p></div></div></div>'}).join('')+
       '</div></div></div>';
@@ -781,7 +980,7 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
     med.innerHTML='<div class="gs-med-head"><div class="eyebrow">Dia a dia em imagens</div><h2>Momentos do <b>Gotas</b></h2></div><div class="gs-med-grid"><div class="gs-car"><h3 class="gs-sub">Oficinas e atividades</h3><div class="gs-flt">'+cats.map(function(c,i){return '<button type="button"'+(i?'':' class="on"')+' data-c="'+c+'">'+c+'</button>'}).join('')+'</div><div class="gs-car-stage"></div><div class="gs-car-ctl"><button type="button" data-d="-1" aria-label="Anterior">‹</button><span class="gs-car-n"></span><button type="button" data-d="1" aria-label="Próximo">›</button></div></div>'+
       '<div class="gs-album"><h3 class="gs-sub">Folheie o álbum do Gotas</h3><div class="gs-book" data-book="stage"></div><div class="gs-book-hint">Clique nas laterais ou use as setas para virar as páginas</div></div></div>';
     hist.parentNode.insertBefore(med,hist);
-    var stage=med.querySelector('.gs-car-stage'),num=med.querySelector('.gs-car-n'),all=CARDS.map(function(c){var e=document.createElement('div');e.className='gs-card';e.innerHTML='<img src="'+IMG+c[0]+'.jpg" alt="" loading="lazy"><div class="gs-card-shade"></div><div class="gs-card-tx"><span class="gs-bd">'+esc(c[1])+'</span><h3>'+esc(c[2])+'</h3><p>'+esc(c[3])+'</p></div>';stage.appendChild(e);return {el:e,cat:c[1]}}),vis=all.slice(),cur=0;
+    var stage=med.querySelector('.gs-car-stage'),num=med.querySelector('.gs-car-n'),all=CARDS.map(function(c){var e=document.createElement('div');e.className='gs-card';e.innerHTML=''+tag(c[0],'(max-width:767px) 370px, 480px')+'<div class="gs-card-shade"></div><div class="gs-card-tx"><span class="gs-bd">'+esc(c[1])+'</span><h3>'+esc(c[2])+'</h3><p>'+esc(c[3])+'</p></div>';stage.appendChild(e);return {el:e,cat:c[1]}}),vis=all.slice(),cur=0;
     function lay(){all.forEach(function(c){var i=vis.indexOf(c);if(i<0){c.el.style.opacity=0;c.el.style.pointerEvents='none';c.el.style.transform='translateX(0) scale(.6)';return}
       var L=vis.length,d=((i-cur)%L+L+Math.floor(L/2))%L-Math.floor(L/2),a=Math.abs(d);c.el.style.pointerEvents=a?'none':'auto';c.el.style.zIndex=20-a;c.el.style.opacity=a>2?0:1-a*.22;c.el.style.filter=a?'brightness(.7)':'none';
       c.el.style.transform='translateX('+(d*62)+'%) scale('+(1-Math.min(a,3)*.13)+') rotateY('+(-d*6)+'deg)'});num.textContent=vis.length?(cur+1)+' / '+vis.length:''}
@@ -794,9 +993,9 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
 
   /* 6) órbita das empresas apoiadoras */
   var logos=document.querySelector('#historias .logos');
-  if(logos){var srcs=[].slice.call(logos.querySelectorAll('img')).map(function(i){return i.getAttribute('src')});
+  if(logos){var srcs=[].slice.call(logos.querySelectorAll('img')).map(function(i){return i.outerHTML});
     var orb=document.createElement('section');orb.className='gs-orb';orb.id='apoiadores';
-    orb.innerHTML='<div class="gs-orb-stage" data-orbit="stage"><div class="gs-orb-core"><div class="gs-orb-core-t">Empresas que cultivam amor com a gente</div></div>'+srcs.map(function(s){return '<div class="gs-orb-item" data-orbit="item"><div class="gs-orb-box"><img src="'+esc(s)+'" alt="Empresa apoiadora" loading="lazy"></div></div>'}).join('')+'</div><div class="gs-orb-cta"><a href="#voluntariado">Quero ser Empresa Amiga</a></div>';
+    orb.innerHTML='<div class="gs-orb-stage" data-orbit="stage"><div class="gs-orb-core"><div class="gs-orb-core-t">Empresas que cultivam amor com a gente</div></div>'+srcs.map(function(s){return '<div class="gs-orb-item" data-orbit="item"><div class="gs-orb-box">'+s+'</div></div>'}).join('')+'</div><div class="gs-orb-cta"><a href="#voluntariado">Quero ser Empresa Amiga</a></div>';
     hist.parentNode.insertBefore(orb,hist.nextSibling);logos.remove();
     var st=orb.querySelector('[data-orbit="stage"]'),items=[].slice.call(st.querySelectorAll('[data-orbit="item"]')),n=items.length;
     var C={dur:48,depth:.22,fade:.45,pad:.94},ang=90,ts=1,tt=1,rx=0,ry=0,run=false,last=0,red=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -813,82 +1012,49 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
   var stats=[].slice.call(document.querySelectorAll('.stats .stat')),nmCur=null,tk=0;
   function u(){tk=0;var h=H(),w=W(),r,p,i;
     if(arch){r=arch.getBoundingClientRect();p=Math.max(0,Math.min(1,(h-r.top)/h));var mob=innerWidth<768,b0=Math.min(640,w*.9),h0=mob?300:420;
-      arch.style.width=(b0+(w-b0)*p)+'px';arch.style.height=(h0+(h-h0)*p)+'px';i=(1-p)*(b0/2)+'px';arch.style.borderRadius=i+' '+i+' 0 0'}
+      arch.style.width=(b0+(w-b0)*p)+'px';arch.style.height=(h0+(h-h0)*p)+'px';arch.style.marginBottom=((h-h0)*(1-p))+'px';/* espaço final já reservado: nada pula ao rolar */i=(1-p)*(b0/2)+'px';arch.style.borderRadius=i+' '+i+' 0 0'}
     stats.forEach(function(s,k){r=s.parentNode.getBoundingClientRect();s.style.transform='translateY('+((r.top-h/2)*(k%2?-.14:.1))+'px)'});
     var nd=[].slice.call(document.querySelectorAll('#voluntariado .need')),bt=null,m=1e9;nd.forEach(function(e){var q=e.getBoundingClientRect(),dd=Math.abs(q.top+q.height/2-h/2);if(dd<m){m=dd;bt=Math.round(q.top)}});
     var linha=m<h*.35?bt:null;if(linha!==nmCur){nmCur=linha;nd.forEach(function(e){e.classList.toggle('nm-on',linha!==null&&Math.abs(Math.round(e.getBoundingClientRect().top)-linha)<4)})}
     sUpd()}
   function q(){if(!tk)tk=requestAnimationFrame(u)}
   addEventListener('scroll',q,{passive:true});addEventListener('resize',q);u();
+
+  /* avisos flutuantes: o assistente sobe enquanto o aviso de privacidade está aberto, vira só o ícone ao rolar
+     e some por um instante quando ficaria em cima de um botão de ação ou de um depoimento */
+  var cb=document.getElementById('gchatb'),ck=document.getElementById('gcookie'),cw=document.getElementById('gchat');
+  if(cb){var livre=function(){var aberto=!!ck&&ck.style.display==='block';
+      if(ck)ck.classList.toggle('on',aberto);
+      cb.style.bottom=aberto?(ck.offsetHeight+24)+'px':'';cb.classList.toggle('mini',scrollY>300);
+      var r=cb.getBoundingClientRect(),bate=!cw.classList.contains('on')&&[].some.call(document.querySelectorAll('.plan .go,.st,.gs-orb-cta a,footer .cta,.hero .btns a'),function(e){var x=e.getBoundingClientRect();return x.left<r.right+6&&x.right>(cb.classList.contains('mini')?Math.max(r.left,r.right-48):r.left)-6&&x.top<r.bottom+6&&x.bottom>r.top-6});
+      cb.classList.toggle('fora',bate)},lt=0,
+    lq=function(){if(!lt)lt=setTimeout(function(){lt=0;livre()},90)};
+    addEventListener('scroll',lq,{passive:true});addEventListener('resize',lq);document.addEventListener('click',lq);livre()}
 })();
 </script>
 
-<!-- Álbum 3D do Gotas: o mesmo livro que vira as páginas do site Guilherme Juliani (GSAP + three.js), com fotos das oficinas.
-     As fotos ficam no GitHub Pages porque o site antigo não libera o uso delas em 3D (CORS). -->
-<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
-<script type="module">
-import * as THREE from 'three';
-(async()=>{
-const wait=()=>new Promise(r=>{const t=()=>document.querySelector('[data-book="stage"]')?r():setTimeout(t,120);t()});
-await wait();
-const stage=document.querySelector('[data-book="stage"]');if(!stage||!window.gsap)return;
-const IMG='img/',S=1024;
-/* capa e contracapa desenhadas na hora; fotos recortadas em quadrado */
-const pintaCapa=(t1,t2,t3)=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d');
-  const gr=g.createLinearGradient(0,0,S,S);gr.addColorStop(0,'#23285f');gr.addColorStop(1,'#151a45');g.fillStyle=gr;g.fillRect(0,0,S,S);
-  [['#6ccbd3',0],['#f39a2b',1],['#f78da7',2],['#3944ea',3],['#3fbf7f',4],['#fcb900',5]].forEach(([cor,i])=>{const a=-Math.PI/2+i*Math.PI/3;g.fillStyle=cor;g.beginPath();g.arc(S/2+Math.cos(a)*120,330+Math.sin(a)*120,62,0,7);g.fill()});
-  g.fillStyle='#fff';g.beginPath();g.arc(S/2,330,52,0,7);g.fill();
-  g.textAlign='center';g.fillStyle='#fff';g.font='300 92px Montserrat, Arial, sans-serif';g.fillText(t1,S/2,610);
-  g.font='700 92px Montserrat, Arial, sans-serif';g.fillStyle='#f39a2b';g.fillText(t2,S/2,715);
-  g.font='600 30px Montserrat, Arial, sans-serif';g.fillStyle='rgba(255,255,255,.75)';g.fillText(t3,S/2,830);return c};
-const foto=u=>new Promise(r=>{const i=new Image();i.crossOrigin='anonymous';i.onload=()=>{const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),m=Math.min(i.naturalWidth,i.naturalHeight);
-  g.drawImage(i,(i.naturalWidth-m)/2,(i.naturalHeight-m)/2,m,m,0,0,S,S);r(c)};i.onerror=()=>r(null);i.src=IMG+u+'.jpg'});
-const nomes=['joinha','capoeira-1','pintura','horta-1','yoga','artes','capoeira-2','esportes','horta-2','padrinho','madrinha','apadrinhe'];
-const pags=[pintaCapa('Álbum do','Gotas','GOTAS DE FLOR COM AMOR · DESDE 1993'),...(await Promise.all(nomes.map(foto))).filter(Boolean),pintaCapa('Faça parte','desta história','APADRINHE · DOE · SEJA VOLUNTÁRIO')];
-if(pags.length%2)pags.splice(pags.length-1,0,pags[1]);
-gsap.set(stage,{position:'relative',overflow:'hidden'});
-const SEG=26,MAXB=.6,GAP=.004,PH=1.4,TX=.3,TY=.5,PW=PH;
-const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(34,1,.1,100),renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;stage.appendChild(renderer.domElement);
-gsap.set(renderer.domElement,{display:'block',width:'100%',height:'100%'});
-scene.add(new THREE.AmbientLight(0xffffff,1.4));
-const k=new THREE.DirectionalLight(0xffffff,2.4);k.position.set(2.5,3,4);scene.add(k);
-const f=new THREE.DirectionalLight(0xffffff,.9);f.position.set(-3,1,2.5);scene.add(f);
-const rm=new THREE.DirectionalLight(0xffffff,.6);rm.position.set(0,2,-3);scene.add(rm);
-const root=new THREE.Group(),tilt=new THREE.Group(),shift=new THREE.Group();root.add(tilt);tilt.add(shift);scene.add(root);
-const aniso=renderer.capabilities.getMaxAnisotropy();
-const tex=c=>{if(!c)return null;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=aniso;return t};
-const geo=m=>{const g=new THREE.PlaneGeometry(PW,PH,SEG,1);g.translate(PW/2,0,0);if(m){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,1-uv.getX(i))}return g};
-const mat=(map,side,bu)=>{const m=new THREE.MeshStandardMaterial({map,side,color:map?0xffffff:0xf3efe6,roughness:.82,metalness:0});
-m.onBeforeCompile=s=>{s.uniforms.uBend=bu;s.uniforms.uWidth={value:PW};
-s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nuniform float uBend;uniform float uWidth;\nvec3 bendPoint(vec3 p){float t=clamp(p.x/uWidth,0.0,1.0);float a=uBend*t*t;float c=cos(a),s=sin(a);return vec3(p.x*c-p.z*s,p.y,p.x*s+p.z*c);}')
-.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n{float t=clamp(position.x/uWidth,0.0,1.0);float a=uBend*t*t;float c=cos(a),s=sin(a);objectNormal=normalize(vec3(objectNormal.x*c-objectNormal.z*s,objectNormal.y,objectNormal.x*s+objectNormal.z*c));}')
-.replace('#include <begin_vertex>','vec3 transformed=bendPoint(position);')};return m};
-const sheets=[];
-for(let i=0;i<pags.length;i+=2){const pivot=new THREE.Group(),bend={value:0};
-const fr=new THREE.Mesh(geo(false),mat(tex(pags[i]),THREE.FrontSide,bend)),bk=new THREE.Mesh(geo(true),mat(tex(pags[i+1]),THREE.BackSide,bend));
-fr.position.z=.0012;bk.position.z=-.0012;pivot.add(fr,bk);shift.add(pivot);sheets.push({pivot,bend,state:{p:0}})}
-const total=sheets.length,view={fov:34,padding:1.14},frame={width:PW};
-const fit=()=>{const vf=THREE.MathUtils.degToRad(view.fov),hf=2*Math.atan(Math.tan(vf/2)*camera.aspect);const bh=(PH*view.padding)/2/Math.tan(vf/2),bw=(frame.width*view.padding)/2/Math.tan(hf/2);camera.fov=view.fov;camera.position.set(0,.12,Math.max(bh,bw));camera.lookAt(0,0,0);camera.updateProjectionMatrix()};
-const update=()=>{let fl=0;sheets.forEach((s,i)=>{const p=s.state.p;fl+=p;s.pivot.rotation.y=-Math.PI*p;s.pivot.position.z=gsap.utils.interpolate((total-i)*GAP,(i+1)*GAP,p);s.bend.value=MAXB*Math.sin(Math.PI*p)});shift.position.x=(PW/2)*((fl/total)*2-1)};
-let visivel=false;renderer.setAnimationLoop(()=>{if(!visivel)return;update();fit();renderer.render(scene,camera)});
-let cur=0;
-const flipTo=t=>{t=Math.round(gsap.utils.clamp(0,total,t));if(t===cur)return;const fw=t>cur,range=fw?sheets.slice(cur,t):sheets.slice(t,cur).reverse();range.forEach((s,i)=>gsap.to(s.state,{p:fw?1:0,duration:.9,delay:i*.14,ease:'power2.inOut',overwrite:true}));cur=t;sync();gsap.to(frame,{width:cur===0||cur===total?PW:PW*2,duration:.9,ease:'power2.inOut',overwrite:true})};
-const next=()=>flipTo(cur+1),prev=()=>flipTo(cur-1);
-const arrow=d=>{const b=document.createElement('button');b.type='button';b.setAttribute('data-book',d);b.setAttribute('aria-label',d==='next'?'Próxima página':'Página anterior');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" width="44%" height="44%" style="display:block"><path d="'+(d==='next'?'M9 5l7 7-7 7':'M15 5l-7 7 7 7')+'"/></svg>';stage.appendChild(b);
-gsap.set(b,{position:'absolute',top:'50%',yPercent:-50,[d==='next'?'right':'left']:16,width:52,height:52,display:'flex',alignItems:'center',justifyContent:'center',padding:0,margin:0,borderRadius:'50%',border:'1px solid rgba(0,0,0,.07)',background:'rgba(255,255,255,.75)',backdropFilter:'blur(8px)',boxShadow:'0 6px 20px rgba(0,0,0,.2)',color:'#151a45',cursor:'pointer',zIndex:2,autoAlpha:0,scale:.9});
-const st=gsap.quickTo(b,'scale',{duration:.35,ease:'power3.out'});b.addEventListener('pointerenter',()=>st(1.09));b.addEventListener('pointerleave',()=>st(1));b.addEventListener('pointerdown',()=>st(.93));b.addEventListener('pointerup',()=>st(1.09));
-b.addEventListener('click',e=>{e.stopPropagation();d==='next'?next():prev()});return b};
-const ar={prev:arrow('prev'),next:arrow('next')};let hint;
-const sync=()=>{if(hint)hint.kill();gsap.set([ar.prev,ar.next],{x:0});[[ar.prev,cur>0],[ar.next,cur<total]].forEach(([el,on])=>gsap.to(el,{autoAlpha:on?1:0,scale:on?1:.9,pointerEvents:on?'auto':'none',duration:.35,ease:'power2.out',overwrite:'auto'}))};
-stage.addEventListener('click',e=>{const r=stage.getBoundingClientRect();(e.clientX-r.left)/r.width>.5?next():prev()});
-const tY=gsap.quickTo(tilt.rotation,'y',{duration:1,ease:'power3.out'}),tX=gsap.quickTo(tilt.rotation,'x',{duration:1,ease:'power3.out'});
-addEventListener('pointermove',e=>{const vw=document.documentElement.clientWidth,vh=document.documentElement.clientHeight;tY((e.clientX/vw-.5)*TY);tX((e.clientY/vh-.5)*TX)});
-const resize=()=>{const m=innerWidth<768;view.fov=m?40:34;view.padding=m?1.3:1.14;[ar.prev,ar.next].forEach(a=>gsap.set(a,{width:m?42:52,height:m?42:52}));const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;fit()};
-new ResizeObserver(resize).observe(stage);resize();
-let entrou=false;const enter=()=>{entrou=true;gsap.timeline({defaults:{duration:1.2,ease:'power3.out'}}).from(root.rotation,{y:-.9,x:.35}).from(root.scale,{x:.82,y:.82,z:.82},0).from(renderer.domElement,{autoAlpha:0,duration:.6},0).add(sync,.55).add(()=>{hint=gsap.to(ar.next,{x:9,duration:.55,ease:'power2.inOut',repeat:3,yoyo:true})},1)};
-new IntersectionObserver(e=>{visivel=e[0].isIntersecting;if(visivel&&!entrou)enter()},{threshold:.2}).observe(stage);
+<!-- Álbum do Gotas. Em telas grandes, livro 3D (js/album3d.js + three.js + GSAP), baixado só quando a pessoa chega perto.
+     No celular, com movimento reduzido, economia de dados ou sem WebGL: as mesmas fotos em páginas leves, sem bibliotecas. -->
+<script>
+(function(){
+  var st=document.querySelector('[data-book="stage"]');if(!st)return;
+  var P=['joinha','capoeira-1','pintura','horta-1','yoga','artes','capoeira-2','esportes','horta-2','padrinho','madrinha'],
+    A={"joinha": "Menino sorri com a mão no queixo durante a refeição no Gotas", "capoeira-1": "Adolescente faz uma parada de mão de capoeira na quadra", "capoeira-2": "Professor mostra um golpe de capoeira para as crianças", "pintura": "Mão de criança colorindo um desenho com lápis amarelo", "padrinho": "Menino de óculos à mesa ao lado de um voluntário adulto", "horta-1": "Três meninas plantam mudas na terra da horta", "horta-2": "Três meninas plantam mudas juntas na horta comunitária", "yoga": "Crianças se equilibram em uma perna só na aula de yoga", "madrinha": "Voluntária tira uma selfie com um adolescente do Gotas", "artes": "Crianças pintam juntas um jacaré de papel machê", "esportes": "Crianças jogam xadrez gigante e basquete no pátio"};
+  function leve(){
+    var k=0;st.classList.add('gs-leve');
+    st.innerHTML='<div class="gs-pg" aria-live="polite"></div><button type="button" data-d="-1" aria-label="Página anterior">‹</button><button type="button" data-d="1" aria-label="Próxima página">›</button>';
+    var pg=st.querySelector('.gs-pg');
+    function ver(){var n=P[k];pg.innerHTML='<img src="img/webp/'+n+'-640.webp" width="640" height="640" decoding="async" alt="'+A[n]+'"><span>'+(k+1)+' / '+P.length+'</span>'}
+    st.onclick=function(e){var b=e.target.closest('button'),r=st.getBoundingClientRect(),d=b?+b.dataset.d:(e.clientX-r.left>r.width/2?1:-1);k=(k+d+P.length)%P.length;ver()};
+    ver();
+  }
+  function webgl(){try{var c=document.createElement('canvas');return !!(c.getContext('webgl2')||c.getContext('webgl'))}catch(e){return false}}
+  var q=function(m){return window.matchMedia&&matchMedia(m).matches},cn=navigator.connection||{};
+  var simples=q('(max-width:767px)')||q('(prefers-reduced-motion:reduce)')||cn.saveData;
+  new IntersectionObserver(function(e,io){if(!e.some(function(x){return x.isIntersecting}))return;io.disconnect();
+    if(simples||!webgl())return leve();
+    import('./js/album3d.js').then(function(m){return m.album(st)}).catch(function(){st.removeAttribute('style');leve()});
+  },{rootMargin:'900px 0px'}).observe(st);
 })();
 </script>
 

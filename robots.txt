@@ -1,0 +1,26 @@
+# Gotas de Flor com Amor · https://gotasdeflor.org.br
+# O site público pode ser rastreado por todos. A área da equipe (/app/) não.
+User-agent: *
+Disallow: /app/
+Allow: /
+
+# Buscas e respostas por IA: acesso permitido às mesmas páginas públicas.
+# Um robô com grupo próprio ignora o grupo "*", por isso o bloqueio de /app/ se repete aqui.
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: PerplexityBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: Google-Extended
+Disallow: /app/
+Allow: /
+
+# Opcional: para sair do TREINAMENTO de modelos sem perder a presença nas buscas,
+# tire o "#" das linhas abaixo. (Google-Extended também controla o uso no Gemini;
+# para restringir, remova-o do grupo acima e inclua-o aqui.)
+# User-agent: GPTBot
+# User-agent: ClaudeBot
+# User-agent: CCBot
+# Disallow: /
+
+Sitemap: https://gotasdeflor.org.br/sitemap.xml

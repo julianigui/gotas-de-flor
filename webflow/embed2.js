@@ -40,6 +40,7 @@
     var nota=needs.nextElementSibling;if(nota&&/exemplo/i.test(nota.textContent))nota.remove();
     var ar=document.getElementById('area');if(ar&&!document.querySelector('#tabs button[data-t="d"].on'))ar.innerHTML=v.map(function(x){return '<option>'+esc(x.titulo)+'</option>'}).join('')+'<option>Outra</option>';
     window.__gotasVagas=v;
+    var fv=document.querySelector('[data-tr="vagas"]'),nv=v.map(function(x){return x.titulo.replace(/[!.]+$/,'')});if(fv)fv.textContent=nv.length>1?nv.slice(0,-1).join(', ')+' e '+nv[nv.length-1]:nv[0];
   }).catch(function(){})}
 
   var CUSTO=640, KIDS=null;
@@ -59,12 +60,22 @@
     document.querySelectorAll('.note').forEach(function(n){
       var x=n.textContent.trim();
       if(x.indexOf('Divisão ilustrativa')===0||x.indexOf('Média mensal de')===0)n.textContent='Média mensal de '+mes(d.periodo_ini)+' a '+mes(d.periodo_fim)+', com '+d.criancas+' crianças atendidas, a partir das contas pagas no Conta Azul.';
+        if(n.parentNode.hasAttribute('data-ind'))return;
       var v=null;
       if(x==='refeições no mês'&&d.refeicoes_mes)v=Math.round(d.refeicoes_mes).toLocaleString('pt-BR');
       if(x==='presença média'&&d.presenca_media!=null)v=d.presenca_media+'%';
       if(x==='horas de oficina'){n.textContent='oficinas no mês';if(d.oficinas_mes)v=d.oficinas_mes}
       if(v!=null&&n.previousElementSibling)n.previousElementSibling.textContent=v;
     });
+    /* página nova: indicadores do mês quando existirem; senão, os totais publicados. FAQ com os mesmos números */
+    var mil=function(v){return Math.round(v/1000).toLocaleString('pt-BR')+' mil'},tot=function(k){var c=(d.classes||[]).filter(function(x){return x.classe===k})[0];return c&&c.total},
+      per=mes(d.periodo_ini).split('/')[0]+' a '+mes(d.periodo_fim),ind=function(k,v,t){var e=document.querySelector('[data-ind="'+k+'"]');if(e&&v){e.querySelector('b').textContent=v;e.querySelector('.note').textContent=t}};
+    if(d.refeicoes_mes)ind('refeicoes',Math.round(d.refeicoes_mes).toLocaleString('pt-BR'),'refeições no mês');else if(tot('alimentacao'))ind('refeicoes',mil(tot('alimentacao')),'reais em alimentação, '+per);
+    if(d.presenca_media!=null)ind('presenca',d.presenca_media+'%','presença média');else ind('presenca',d.criancas,'crianças atendidas');
+    if(d.oficinas_mes)ind('oficinas',d.oficinas_mes,'oficinas no mês');else if(tot('educacao'))ind('oficinas',mil(tot('educacao')),'reais em equipe e oficinas, '+per);
+    var LG=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'],pl=function(s){var p=String(s).split('-');return [LG[+p[1]-1],p[0]]},pi=pl(d.periodo_ini),pf=pl(d.periodo_fim);
+    var tr={criancas:d.criancas,periodo:pi[0]+(pi[1]!==pf[1]?' de '+pi[1]:'')+' a '+pf[0]+' de '+pf[1]};(d.classes||[]).forEach(function(c){tr[c.classe]=brl(c.por_crianca_mes)});
+    document.querySelectorAll('[data-tr]').forEach(function(e){if(tr[e.dataset.tr])e.textContent=tr[e.dataset.tr]});
   }).catch(function(){});
 
   /* crianças esperando padrinho (só 1º nome, idade e interesses) */
@@ -95,14 +106,14 @@
   function abre(pl){
     var t=TIT[pl];if(!t)return;DO.pl=pl;DO.rec='mensal';DO.val=pl==='amigo'?(DO.amigo||100):pl==='padrinho'?100:1000;if(pl!=='padrinho')DO.kid=null;
     gi.innerHTML='<div class="hd"><span class="ic" style="background:'+t[1]+'">'+t[0]+'</span><h2>'+t[2]+'</h2><p>'+t[3]+'</p></div>'+
-      (pl==='padrinho'?'<div class="card"><h4>1. Escolha a criança</h4><div class="kidsf"><button class="on" data-f="0">Todas</button><button data-f="6-8">6 a 8 anos</button><button data-f="9-11">9 a 11 anos</button><button data-f="12-99">12 anos ou mais</button></div><div class="kg"></div></div>':'')+
-      '<div class="card"><h4>'+(pl==='padrinho'?'2. ':'1. ')+'Quanto você quer doar</h4>'+(pl==='amigo'?'<div class="seg"><button class="on" data-r="mensal">Todo mês</button><button data-r="unica">Uma vez</button></div>':'')+'<div class="vals"></div><div class="imp"></div></div>'+
-      '<div class="card"><h4>'+(pl==='padrinho'?'3. ':'2. ')+'Seus dados</h4><form novalidate>'+
+      (pl==='padrinho'?'<div class="card"><h4 aria-level="3">1. Escolha a criança</h4><div class="kidsf"><button class="on" data-f="0">Todas</button><button data-f="6-8">6 a 8 anos</button><button data-f="9-11">9 a 11 anos</button><button data-f="12-99">12 anos ou mais</button></div><div class="kg"></div></div>':'')+
+      '<div class="card"><h4 aria-level="3">'+(pl==='padrinho'?'2. ':'1. ')+'Quanto você quer doar</h4>'+(pl==='amigo'?'<div class="seg"><button class="on" data-r="mensal">Todo mês</button><button data-r="unica">Uma vez</button></div>':'')+'<div class="vals"></div><div class="imp"></div></div>'+
+      '<div class="card"><h4 aria-level="3">'+(pl==='padrinho'?'3. ':'2. ')+'Seus dados</h4><form novalidate>'+
       (pl==='empresa'?'<label class="f full">Empresa (razão social)<input name="empresa" required maxlength="160"></label><label class="f">CNPJ<input name="documento" inputmode="numeric" required maxlength="18" placeholder="00.000.000/0000-00"></label><label class="f">Seu nome<input name="nome" required maxlength="120" autocomplete="name"></label>':'<label class="f">Nome completo<input name="nome" required maxlength="120" autocomplete="name"></label><label class="f">CPF <span style="font-weight:400">(para o recibo)</span><input name="documento" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></label>')+
       '<label class="f">E-mail<input name="email" type="email" required maxlength="160" autocomplete="email"></label><label class="f">WhatsApp<input name="telefone" type="tel" maxlength="20" autocomplete="tel" placeholder="(11) 90000-0000"></label>'+
       (pl==='empresa'?'<label class="f full">Onde a doação será aplicada<select name="onde"><option>Onde for mais necessário</option><option>Patrocinar uma atividade (ex.: capoeira, música, informática)</option><option>Patrocinar uma sala (ex.: sala de informática)</option><option>Doação dedutível do IR (lucro real, até 2% do lucro operacional)</option></select></label>':'')+
       '<div class="full"><div class="formas"><label><input type="radio" name="forma" value="boleto" checked><b>Boleto</b><span class="fb">Enviado pelo nosso sistema financeiro para o seu e-mail.</span></label><label><input type="radio" name="forma" value="pix"><b>PIX</b>QR code na hora e todo mês no seu e-mail.</label></div></div>'+
-      '<textarea name="mensagem" class="full" rows="2" maxlength="1000" placeholder="Quer deixar um recado? (opcional)"></textarea>'+
+      '<textarea name="mensagem" class="full" rows="2" maxlength="1000" aria-label="Quer deixar um recado? (opcional)" placeholder="Quer deixar um recado? (opcional)"></textarea>'+
       '<label class="ok2 full"><input type="checkbox" required> <span>Autorizo o Gotas de Flor com Amor a usar estes dados para processar a doação e me enviar recibos e relatórios, conforme a <a href="/privacidade/" target="_blank">Política de privacidade</a>. Posso pedir a exclusão a qualquer momento.</span></label>'+
       '<div class="resumo"></div><div class="er"></div><button class="enviar">Confirmar</button></form><p class="seg2">🔒 Você paga pelo app do seu banco (PIX) ou pelo boleto enviado por e-mail. Nenhum dado de cartão ou conta passa por esta página.</p></div>';
     gi.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){gi.querySelectorAll('.seg button').forEach(function(x){x.classList.toggle('on',x===b)});DO.rec=b.dataset.r;valores()}});
@@ -116,7 +127,7 @@
     var op=DO.pl==='amigo'?[30,50,100,200,500]:DO.pl==='padrinho'?[60,100,200,Math.round(CUSTO)]:[500,1000,2500,5000];
     var v=gi.querySelector('.vals');
     v.innerHTML=op.map(function(x){return '<button type="button" class="val'+(x==DO.val?' on':'')+'" data-v="'+x+'"><b>'+brl0(x)+'</b><span>'+(DO.pl==='padrinho'&&x===Math.round(CUSTO)?'custo integral de uma criança':DO.pl==='amigo'||DO.pl==='padrinho'?(DO.rec==='mensal'?'por mês':'uma vez'):'por mês')+'</span></button>'}).join('')+
-      '<div class="val'+(op.indexOf(DO.val)<0?' on':'')+'" data-o><span>Outro valor</span><input inputmode="decimal" placeholder="R$" value="'+(op.indexOf(DO.val)<0?DO.val:'')+'"></div>';
+      '<div class="val'+(op.indexOf(DO.val)<0?' on':'')+'" data-o><span>Outro valor</span><input inputmode="decimal" aria-label="Outro valor, em reais" placeholder="R$" value="'+(op.indexOf(DO.val)<0?DO.val:'')+'"></div>';
     v.querySelectorAll('button.val').forEach(function(b){b.onclick=function(){DO.val=+b.dataset.v;valores()}});
     var o=v.querySelector('[data-o]'),oi=o.querySelector('input');
     o.onclick=function(){oi.focus()};
@@ -198,21 +209,21 @@
     if(!v)v={titulo:'Quero ajudar onde for preciso',descricao:'Conte o que você sabe fazer e a equipe encontra o melhor lugar para você.',emoji:'🤝'};
     var S={freq:'semana',g:{},sem:[],tempo:'2 horas',mod:'presencial',vem:0};
     gi.innerHTML='<div class="hd"><span class="ic" style="background:#e6f6f7">'+esc(v.emoji||'🤝')+'</span><h2>Seja <b>voluntário(a)</b></h2><p>Falta pouco! Diga quando você pode e deixe seus dados. A equipe do Gotas entra em contato para combinar o primeiro dia.</p></div>'+
-    '<div class="card"><h4>Sua vaga</h4><div class="vg"><span class="em">'+esc(v.emoji||'🤝')+'</span><div><b>'+esc(v.titulo)+'</b><p>'+esc(v.descricao)+'</p></div></div></div>'+
-    '<div class="card"><h4>1. Quando você pode ajudar</h4><div class="sub" style="margin-top:0">Com que frequência?</div><div class="chips" data-k="freq">'+FREQ.map(function(f,i){return '<button type="button" data-v="'+f[0]+'"'+(i?'':' class="on"')+'>'+f[1]+'</button>'}).join('')+'</div>'+
+    '<div class="card"><h4 aria-level="3">Sua vaga</h4><div class="vg"><span class="em">'+esc(v.emoji||'🤝')+'</span><div><b>'+esc(v.titulo)+'</b><p>'+esc(v.descricao)+'</p></div></div></div>'+
+    '<div class="card"><h4 aria-level="3">1. Quando você pode ajudar</h4><div class="sub" style="margin-top:0">Com que frequência?</div><div class="chips" data-k="freq">'+FREQ.map(function(f,i){return '<button type="button" data-v="'+f[0]+'"'+(i?'':' class="on"')+'>'+f[1]+'</button>'}).join('')+'</div>'+
     '<div class="sub" data-t="gr">Toque nos dias e períodos em que você costuma poder <span class="dsm">(toda semana)</span></div><div class="gr" data-t="gr"><span></span>'+DIAS.map(function(d){return '<span class="h">'+d[1]+'</span>'}).join('')+
       PER.map(function(p){return '<span class="r">'+p[1]+'</span>'+DIAS.map(function(d){return '<button type="button" class="c" data-d="'+d[0]+'" data-p="'+p[0]+'" aria-label="'+d[1]+' '+p[1]+'"></button>'}).join('')}).join('')+'</div>'+
     '<div class="qk" data-t="gr"><button type="button" data-q="util">Dias úteis</button><button type="button" data-q="fim">Fins de semana</button><button type="button" data-q="tudo">Qualquer horário</button><button type="button" data-q="limpa">Limpar</button></div>'+
     '<div data-t="sem" style="display:none"><div class="sub">Em quais semanas do mês?</div><div class="chips" data-k="sem"><button type="button" data-v="1">1ª semana</button><button type="button" data-v="2">2ª semana</button><button type="button" data-v="3">3ª semana</button><button type="button" data-v="4">4ª semana</button></div></div>'+
     '<div class="sub">Quanto tempo por vez?</div><div class="chips" data-k="tempo">'+['1 hora','2 horas','3 horas','Meio período','O dia todo'].map(function(t){return '<button type="button" data-v="'+t+'"'+(t==='2 horas'?' class="on"':'')+'>'+t+'</button>'}).join('')+'</div>'+
     '<p class="dica">Sem pressa e sem compromisso fixo: a equipe confirma o melhor horário com você.</p></div>'+
-    '<div class="card"><h4>2. Como você prefere ajudar</h4><div class="chips" data-k="mod"><button type="button" data-v="presencial" class="on">🏠 Presencial</button><button type="button" data-v="online">💻 Online</button><button type="button" data-v="ambos">Tanto faz</button></div>'+
+    '<div class="card"><h4 aria-level="3">2. Como você prefere ajudar</h4><div class="chips" data-k="mod"><button type="button" data-v="presencial" class="on">🏠 Presencial</button><button type="button" data-v="online">💻 Online</button><button type="button" data-v="ambos">Tanto faz</button></div>'+
     '<div class="sub">Você vem…</div><div class="chips" data-k="vem0"><button type="button" data-v="0" class="on">Sozinho(a)</button><button type="button" data-v="1">Com mais gente</button></div>'+
     '<div data-t="vem" style="display:none"><div class="sub">Quantas pessoas vêm com você?</div><div class="step"><button type="button" data-s="-1" aria-label="Menos">−</button><b></b><button type="button" data-s="1" aria-label="Mais">+</button></div></div></div>'+
-    '<div class="card"><h4>3. Seus dados</h4><form novalidate><label class="f full">Nome completo<input name="nome" required maxlength="120" autocomplete="name"></label>'+
+    '<div class="card"><h4 aria-level="3">3. Seus dados</h4><form novalidate><label class="f full">Nome completo<input name="nome" required maxlength="120" autocomplete="name"></label>'+
     '<label class="f">E-mail<input name="email" type="email" required maxlength="160" autocomplete="email"></label><label class="f">WhatsApp<input name="telefone" type="tel" maxlength="20" autocomplete="tel" placeholder="(11) 90000-0000"></label>'+
     '<label class="f full">Empresa ou grupo <span style="font-weight:500">(opcional)</span><input name="empresa" maxlength="160"></label>'+
-    '<textarea name="mensagem" class="full" rows="2" maxlength="600" placeholder="Quer contar algo sobre você ou sua experiência? (opcional)"></textarea>'+
+    '<textarea name="mensagem" class="full" rows="2" maxlength="600" aria-label="Quer contar algo sobre você ou sua experiência? (opcional)" placeholder="Quer contar algo sobre você ou sua experiência? (opcional)"></textarea>'+
     '<label class="ok2 full"><input type="checkbox" required> <span>Autorizo o Gotas de Flor com Amor a usar estes dados para entrar em contato sobre voluntariado, conforme a <a href="/privacidade/" target="_blank">Política de privacidade</a>. Posso pedir a exclusão a qualquer momento.</span></label>'+
     '<div class="resumo"></div><div class="er"></div><button class="enviar">Quero ser voluntário(a)</button></form></div>';
     var sub=function(sel){return gi.querySelectorAll(sel)};
