@@ -174,7 +174,7 @@ header{position:sticky;top:0;z-index:50;background:rgba(21,26,69,.94);backdrop-f
 .chips{display:flex;gap:8px;margin-top:10px}
 .chips button{flex:1;border:1px solid #dfe2ee;background:#fff;border-radius:12px;padding:10px 0;font:700 14px Montserrat;color:var(--navy);cursor:pointer}
 .chips button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.plan .go{margin-top:auto;text-align:center;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:.08em;text-transform:uppercase;padding:14px;border-radius:999px;background:var(--navy);color:#fff}
+.plan .go{margin-top:auto;text-align:center;text-decoration:none;font-weight:800;font-size:12px;letter-spacing:.04em;white-space:nowrap;text-transform:uppercase;padding:14px 6px;border-radius:999px;background:var(--navy);color:#fff}
 .plan.hl .go{background:var(--orange)}
 .ir{margin-top:26px;background:var(--paper);border-radius:18px;padding:18px 24px;font-size:14px;color:var(--muted);display:flex;gap:12px;align-items:center}
 
@@ -250,7 +250,9 @@ a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var
 
 @media(max-width:1180px){
   .pills{display:none}.menu-btn{display:block}
-  header.open .pills{display:flex;position:absolute;top:78px;left:0;right:0;background:var(--navy2);flex-direction:column;padding:18px 24px 24px}
+  header.open{background:var(--navy2)}
+  header.open .pills{display:flex;position:absolute;top:78px;left:0;right:0;background:var(--navy2);flex-direction:column;padding:18px 24px 24px;border-bottom:1px solid rgba(255,255,255,.16);box-shadow:0 24px 50px rgba(0,0,0,.5)}
+  header.open::after{content:"";position:absolute;top:78px;left:0;right:0;height:100vh;z-index:-1;background:rgba(12,15,46,.86)}
   .split,.grid2,.signup,.foot{grid-template-columns:1fr}
   .plans{grid-template-columns:1fr 1fr}.needs,.st-grid{grid-template-columns:1fr 1fr}
   .dots{display:none}.hero-img{height:300px;border-radius:160px 160px 0 0}
@@ -307,6 +309,11 @@ body{overflow-x:clip}
    "taxID": "71.740.732/0001-66",
    "telephone": "+55-11-5093-0883",
    "email": "gotasdeflor@gotasdeflor.org.br",
+   "sameAs": [
+    "https://www.instagram.com/gotasdeflorcomamor/",
+    "https://www.facebook.com/gotasdeflor",
+    "https://www.youtube.com/gotasdeflor"
+   ],
    "address": {
     "@type": "PostalAddress",
     "streetAddress": "Rua Vicente Leporace, 495",
@@ -722,10 +729,11 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
 #gcookie{left:50%;transform:translateX(-50%);bottom:12px;width:min(860px,calc(100vw - 24px));max-width:none;padding:12px 16px;border-radius:16px}
 #gcookie.on{display:flex!important;align-items:center;gap:18px}
 #gcookie b{display:inline;font-size:13px;margin:0 4px 0 0}#gcookie .tx{flex:1}#gcookie .bt{margin:0;flex:none}#gcookie .bt button{white-space:nowrap;padding:9px 16px}
-#gchatb{flex-direction:row-reverse;gap:14px;transition:opacity .2s,visibility .2s}
-#gchatb.mini:not(:hover):not(:focus-visible){clip-path:inset(0 0 0 calc(100% - 48px) round 99px)}
+#gchatb{transition:opacity .2s,visibility .2s}
+#gchatb.mini:not(:hover):not(:focus-visible){width:48px;height:48px;padding:0;justify-content:center}
+#gchatb.mini:not(:hover):not(:focus-visible) span{display:none}
 #gchatb.fora{opacity:0;visibility:hidden}
-@media(max-width:700px){#gcookie{padding:12px 14px;font-size:12px;line-height:1.45}#gcookie.on{flex-direction:column;align-items:stretch;gap:10px}#gchatb{padding:12px 14px;right:12px;bottom:12px}#gchatb span{display:none}#gchatb.mini:not(:hover):not(:focus-visible){clip-path:none}}
+@media(max-width:700px){#gcookie{padding:12px 14px;font-size:12px;line-height:1.45}#gcookie.on{flex-direction:column;align-items:stretch;gap:10px}#gchatb,#gchatb.mini:not(:hover):not(:focus-visible){width:48px;height:48px;padding:0;justify-content:center;right:12px;bottom:12px}#gchatb span{display:none}}
 .stats .stat.wide{grid-column:1/-1}.stats .stat small{display:block;font-size:11px;font-weight:600;color:var(--teal);letter-spacing:.06em;text-transform:uppercase;margin-top:4px}
 @media(max-width:900px){.stats .stat.wide{flex-basis:100%}}
 #gdoar{position:fixed;inset:0;z-index:80;background:var(--paper,#f7f8fb);overflow:auto;display:none;font-family:Montserrat,Arial,sans-serif;color:var(--ink)}
@@ -1020,13 +1028,17 @@ form textarea{width:100%;padding:13px 14px;border-radius:12px;border:1px solid r
   function q(){if(!tk)tk=requestAnimationFrame(u)}
   addEventListener('scroll',q,{passive:true});addEventListener('resize',q);u();
 
+  /* menu do celular: fecha ao escolher um item ou tocar fora dele */
+  var hd=document.getElementById('hd');
+  if(hd)hd.addEventListener('click',function(e){if(hd.classList.contains('open')&&(e.target===hd||e.target.closest('a'))){hd.classList.remove('open');hd.querySelector('.menu-btn').setAttribute('aria-expanded','false')}});
+
   /* avisos flutuantes: o assistente sobe enquanto o aviso de privacidade está aberto, vira só o ícone ao rolar
      e some por um instante quando ficaria em cima de um botão de ação ou de um depoimento */
   var cb=document.getElementById('gchatb'),ck=document.getElementById('gcookie'),cw=document.getElementById('gchat');
   if(cb){var livre=function(){var aberto=!!ck&&ck.style.display==='block';
       if(ck)ck.classList.toggle('on',aberto);
       cb.style.bottom=aberto?(ck.offsetHeight+24)+'px':'';cb.classList.toggle('mini',scrollY>300);
-      var r=cb.getBoundingClientRect(),bate=!cw.classList.contains('on')&&[].some.call(document.querySelectorAll('.plan .go,.st,.gs-orb-cta a,footer .cta,.hero .btns a'),function(e){var x=e.getBoundingClientRect();return x.left<r.right+6&&x.right>(cb.classList.contains('mini')?Math.max(r.left,r.right-48):r.left)-6&&x.top<r.bottom+6&&x.bottom>r.top-6});
+      var r=cb.getBoundingClientRect(),bate=!cw.classList.contains('on')&&[].some.call(document.querySelectorAll('.plan .go,.st,.gs-orb-cta a,footer .cta,.hero .btns a'),function(e){var x=e.getBoundingClientRect();return x.left<r.right+6&&x.right>r.left-6&&x.top<r.bottom+6&&x.bottom>r.top-6});
       cb.classList.toggle('fora',bate)},lt=0,
     lq=function(){if(!lt)lt=setTimeout(function(){lt=0;livre()},90)};
     addEventListener('scroll',lq,{passive:true});addEventListener('resize',lq);document.addEventListener('click',lq);livre()}
