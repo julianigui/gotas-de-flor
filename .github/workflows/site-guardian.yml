@@ -57,6 +57,31 @@ jobs:
           echo "Executando modo: $MODE"
           python3 .github/scripts/site_guardian_check.py --mode "$MODE"
 
+  # Só publica no GitHub Pages se a auditoria acima passar (push na main ou disparo manual; nunca em PR).
+  publicar:
+    name: Publicar no GitHub Pages
+    needs: audit
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .
+      - id: pages
+        uses: actions/deploy-pages@v5
+
   monthly-review-issue:
     name: Abrir Issue de Revisão Mensal / Trimestral
     runs-on: ubuntu-latest

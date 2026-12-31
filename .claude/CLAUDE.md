@@ -1,6 +1,6 @@
 # Instruções do Repositório — Gotas de Flor com Amor (`gotasdeflor.org.br`)
 
-Este repositório publica o site institucional da ONG **Gotas de Flor com Amor** via GitHub Pages (`main`) e o app interno da equipe em `/app/`.
+Este repositório publica o site institucional da ONG **Gotas de Flor com Amor** via GitHub Pages (`main`) e o app interno da equipe em `/app/`. A cada push na `main`, o workflow `site-guardian.yml` roda a auditoria e só publica se ela passar; se falhar, o site continua na versão anterior.
 
 ## Onde encontrar instruções e pendências do Antigravity
 Antes de iniciar tarefas de melhoria, correção ou manutenção:
