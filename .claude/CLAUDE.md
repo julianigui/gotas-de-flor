@@ -24,3 +24,20 @@ Sempre execute o verificador automatizado do repositório antes de concluir:
 python3 .github/scripts/site_guardian_check.py --mode repo
 ```
 Ao concluir uma Issue `antigravity-audit`, referencie o número da Issue no commit/PR (ex.: `Ref #1` ou `Closes #1`) e resuma o que mudou (peso de imagens/JS antes × depois e itens pendentes fora do código).
+
+---
+
+## Revisão Cruzada Obrigatória (Antigravity ↔ Claude)
+
+Antes de publicar qualquer função nova ou correção em `julianigui/gotas-de-flor`, siga `REVISAO_CRUZADA.md`:
+
+1. **Nunca faça push direto nem merge na `main`.** Crie uma branch e abra um **Pull Request** com `<!-- AUTOR:CLAUDE -->` no final da descrição e labels `autor:claude` + `revisao:antigravity`.
+2. **Valide antes de abrir ou atualizar o PR:** `python3 .github/scripts/site_guardian_check.py --mode repo`.
+3. **Ao revisar um PR do Antigravity (ou responder a `@claude`):**
+   - Confira diff completo, segurança (repositório público — nunca commitar segredos, tokens ou dados pessoais) e regressões.
+   - Responda em português claro no formato visual de `REVISAO_CRUZADA.md` (`### 🟠 Claude · Rodada N — ...` e `**Resumo:** ...`), encerrando OBRIGATORIAMENTE com um marcador:
+     - `<!-- VEREDITO:CLAUDE:APROVADO -->`
+     - `<!-- VEREDITO:CLAUDE:AJUSTES -->`
+     - `<!-- VEREDITO:CLAUDE:PERGUNTA -->`
+     - `<!-- VEREDITO:CLAUDE:RESPOSTA -->`
+4. **Acesso visual:** o painel central deste repositório é a Issue `#2` (fixada na aba Issues). Se o PR tiver `precisa-humano` ou atingir 5 rodadas, pare e aguarde o dono.
