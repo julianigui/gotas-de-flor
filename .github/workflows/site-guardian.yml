@@ -6,8 +6,8 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    # Semanal: toda segunda-feira às 09:00 (BRT / 12:00 UTC)
-    - cron: '0 12 * * 1'
+    # Semanal: toda segunda-feira às 08:00 BRT (11:00 UTC) — linha de base para a rotina Antigravity das 08:30 BRT
+    - cron: '0 11 * * 1'
     # Mensal: dia 1 de cada mês às 09:00 (BRT / 12:00 UTC) — abre Issue de revisão
     - cron: '0 12 1 * *'
   workflow_dispatch:
@@ -48,16 +48,38 @@ jobs:
         run: python3 -I .github/scripts/test_atualizar_painel.py
       - name: Executar Gotas Site Guardian
         id: guardian
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
+          if [ "$EVENT_NAME" = "schedule" ]; then
             MODE="all"
-          elif [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            MODE="${{ inputs.mode }}"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            MODE="${INPUT_MODE:-all}"
           else
             MODE="repo"
           fi
           echo "Executando modo: $MODE"
-          python3 .github/scripts/site_guardian_check.py --mode "$MODE"
+          set +e
+          python3 .github/scripts/site_guardian_check.py --mode "$MODE" | tee site-guardian-report.txt
+          RC=${PIPESTATUS[0]}
+          set -e
+          {
+            echo "## 🌼 Gotas Site Guardian (\`$MODE\`)"
+            echo '```'
+            cat site-guardian-report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit "$RC"
+
+      - name: Publicar relatório para consumo da rotina Antigravity (08:30 BRT)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: site-guardian-report
+          path: site-guardian-report.txt
+          retention-days: 14
+          if-no-files-found: ignore
 
   # Só publica no GitHub Pages se a auditoria acima passar e houver revisão cruzada (push na main ou disparo manual; nunca em PR).
   publicar:
