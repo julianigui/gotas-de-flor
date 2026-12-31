@@ -44,6 +44,8 @@ jobs:
         with:
           python-version: '3.12'
 
+      - name: Testes do painel de revisão cruzada
+        run: python3 -I .github/scripts/test_atualizar_painel.py
       - name: Executar Gotas Site Guardian
         id: guardian
         run: |
