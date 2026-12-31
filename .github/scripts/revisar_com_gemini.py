@@ -132,7 +132,7 @@ def precisa_rodar_gemini(
 
 def ler_testes(rc: str, saida: str) -> tuple[int, str]:
     """Resultado do job sem chaves. Sem resultado conta como falha: nunca aprova no escuro."""
-    if not rc.strip().isdigit():
+    if not re.fullmatch(r"[0-9]+", rc.strip()):
         return 1, "(Os testes não terminaram: veja o job testes-sem-chaves.)"
     return int(rc), saida.strip() or "(sem saída)"
 
