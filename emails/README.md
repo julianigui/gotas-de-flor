@@ -13,5 +13,5 @@ Arquivo: `cobranca-mensal.html`. Ainda não é enviado por nenhum sistema.
 
 ## Regras de conteúdo
 
-- Nada de criança inventada ou apresentada como afilhada: até existir o vínculo no sistema, o bloco é "Um dia no Gotas".
-- Os nutrientes são de um prato de referência (estimativa). Trocar por dados reais quando houver refeições registradas no app.
+- O card "A semana da sua afilhada" e o bloco "Para onde vai a sua doação" repetem o que está no site (seção Transparência). Se os números do site mudarem, atualizar aqui.
+- Enquanto não houver vínculo padrinho–criança no sistema, o card **mantém o subtítulo "Exemplo do relatório semanal ao padrinho"**. Não apresentar como dado real de uma criança.
