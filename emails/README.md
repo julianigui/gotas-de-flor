@@ -13,5 +13,7 @@ Arquivo: `cobranca-mensal.html`. Ainda não é enviado por nenhum sistema.
 
 ## Regras de conteúdo
 
-- O card "A semana da sua afilhada" e o bloco "Para onde vai a sua doação" repetem o que está no site (seção Transparência). Se os números do site mudarem, atualizar aqui.
+- O card "A última semana no Gotas da sua afilhada" e o bloco "Para onde vai a sua doação" repetem o que está no site (seção Transparência). Se os números do site mudarem, atualizar aqui.
 - Enquanto não houver vínculo padrinho–criança no sistema, o card **mantém o subtítulo "Exemplo do relatório semanal ao padrinho"**. Não apresentar como dado real de uma criança.
+- O relatório se refere à **última semana em que houve aula**, não à semana do calendário anterior ao envio (férias e recessos). Quando houver dados reais, buscar a última semana com registro.
+- O aviso abaixo do botão de pagamento (Conta Azul) deve continuar junto do link da fatura.
