@@ -17,3 +17,4 @@ Arquivo: `cobranca-mensal.html`. Ainda não é enviado por nenhum sistema.
 - Enquanto não houver vínculo padrinho–criança no sistema, o card **mantém o subtítulo "Exemplo do relatório semanal ao padrinho"**. Não apresentar como dado real de uma criança.
 - O relatório se refere à **última semana em que houve aula**, não à semana do calendário anterior ao envio (férias e recessos). Quando houver dados reais, buscar a última semana com registro.
 - O aviso abaixo do botão de pagamento (Conta Azul) deve continuar junto do link da fatura.
+- Todo endereço de resposta do e-mail é `guilherme@gotasdeflor.org.br`.
