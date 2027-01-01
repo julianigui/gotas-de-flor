@@ -24,8 +24,8 @@ function seed(papel) {
   const kid = (n) => T.gotas_criancas.find((c) => c.primeiro_nome === n);
   T.gotas_consentimentos = [];
   T.gotas_criancas.filter((c) => c.unidade === 'sede').forEach((c) => ['uso_interno', 'relatorio_padrinho', 'site_redes', 'apadrinhamento_site'].forEach((fin) => T.gotas_consentimentos.push({ id: id(), crianca_id: c.id, finalidade: fin, concedido: !((fin === 'site_redes' && ['Bruno', 'Davi'].includes(c.primeiro_nome)) || (fin === 'relatorio_padrinho' && c.primeiro_nome === 'Gabi')), responsavel_nome: 'Responsável (exemplo)', responsavel_parentesco: 'Mãe', data_assinatura: iso(new Date()), registrado_por: T.gotas_perfis[0].id, registrado_em: agora(), revogado_em: null })));
-  T.gotas_doadores = [['PF', 'Madrinha Exemplo', 'madrinha@exemplo.test', 'padrinho', 100], ['PF', 'Padrinho Exemplo', 'padrinho@exemplo.test', 'padrinho', 60], ['PF', 'Amigo Exemplo', 'amigo@exemplo.test', 'amigo', 50], ['PJ', 'Empresa Exemplo Ltda', 'empresa@exemplo.test', 'empresa', 2000]]
-    .map(([tipo, nome, email, plano, v]) => ({ id: id(), tipo, nome, email, telefone: '(11) 90000-1111', plano, valor_mensal: v, ativo: true, conta_azul_nome: nome.toUpperCase(), criado_em: agora() }));
+  T.gotas_doadores = [['PF', 'Madrinha Exemplo', 'madrinha@exemplo.test', 'padrinho', 100], ['PF', 'Padrinho Exemplo', 'padrinho@exemplo.test', 'padrinho', 60], ['PF', 'Amigo Exemplo', 'amigo@exemplo.test', 'amigo', 50], ['PJ', 'Empresa Exemplo Ltda', 'empresa@exemplo.test', 'empresa', 2000], ['PF', 'Doador <b>Antigo</b> Exemplo', 'antigo@exemplo.test', 'padrinho', null], ['PF', 'Visitante Exemplo', null, 'avulso', null]]
+    .map(([tipo, nome, email, plano, v], i) => ({ ca_pessoa_id: i % 3 === 2 ? null : 'demo-' + i, recorrencia: v ? 'mensal' : 'unica', email_devolvido: i === 4 ? email : null, id: id(), tipo, nome, email, telefone: '(11) 90000-1111', plano, valor_mensal: v, ativo: i !== 4, conta_azul_nome: nome.toUpperCase(), criado_em: agora() }));
   const doa = (n) => T.gotas_doadores.find((d) => d.nome.startsWith(n));
   T.gotas_apadrinhamentos = [[doa('Madrinha'), kid('Ana')], [doa('Padrinho'), kid('Ana')], [doa('Padrinho'), kid('Bruno')]].map(([d, c]) => ({ id: id(), doador_id: d.id, crianca_id: c.id, valor_mensal: d.valor_mensal, inicio: '2026-01-01', fim: null, criado_em: agora() }));
   T.gotas_patrocinios = [{ id: id(), doador_id: doa('Empresa').id, alvo: 'sala', sala_id: sala('Sala de informática'), atividade_id: null, descricao: 'Reforma dos ar-condicionados da sala de informática', valor: 2000, inicio: '2026-11-01', fim: null }];
@@ -99,6 +99,7 @@ export function criarDemo() {
     or() { return this; }
     order(k, o) { this.ord.push([k, o?.ascending !== false]); return this; }
     limit(n) { this.lim = n; return this; }
+    range(a, b) { this.ini = a; this.lim = b + 1; return this; }
     single() { this.one = 's'; return this; }
     maybeSingle() { this.one = 'm'; return this; }
     insert(r) { this.op = 'insert'; this.rows = [].concat(r); return this; }
@@ -123,7 +124,7 @@ export function criarDemo() {
       if (this.op !== 'select' && !this.ret) return res(null);
       out = out.map((r) => ({ ...r }));
       for (const [k, asc] of this.ord.slice().reverse()) out.sort((a, b) => (String(a[k] ?? '') < String(b[k] ?? '') ? -1 : String(a[k] ?? '') > String(b[k] ?? '') ? 1 : 0) * (asc ? 1 : -1));
-      if (this.lim) out = out.slice(0, this.lim);
+      if (this.lim) out = out.slice(this.ini || 0, this.lim);
       if (this.head) return { data: null, count: out.length, error: null };
       if (this.one) return out.length || this.one === 'm' ? res(out[0] ?? null) : res(null, 'Registro não encontrado');
       return res(out);

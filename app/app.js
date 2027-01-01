@@ -2,6 +2,7 @@
 // ?demo=1 abre com dados fictícios, sem login (para conhecer e testar as telas).
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 import { relatorioCrianca, relatorioPatrocinio, relatorioGeral, textoWhatsApp } from './relatorio.js';
+import { FILTROS, passa, contar, validos, situacaoEmail } from './filtros.js';
 
 const SB_URL = 'https://hshberyfphbrccrnltyw.supabase.co';
 const SB_KEY = 'sb_publishable_hgwv56dGj34FneBXpL2P8g_ibJpFj2g';
@@ -347,6 +348,9 @@ TELAS.cardapio = async (main) => {
 
 // ---------- CADASTROS (genérico) ----------
 const SIM = 'bool';
+const tagEmail = (r) => ({ sem: ' <span class="tag">sem e-mail</span>', errado: ' <span class="tag no">e-mail errado ou devolvido</span>' }[situacaoEmail(r)] || '');
+// os textos do cadastro podem vir do formulário do site ou do Conta Azul: entram na lista sempre escapados
+const seguro = (r) => Object.fromEntries(Object.entries(r).map(([k, v]) => [k, typeof v === 'string' ? esc(v) : v]));
 const ENT = {
   criancas: { t: 'gotas_criancas', nome: 'Crianças', ord: 'nome', lin: (r) => [r.nome, `${r.unidade === 'abrigo' ? 'Abrigo' : 'Sede'} · ${idade(r.nascimento)} anos${r.ativo === false ? ' · inativa' : ''}${r.apadrinhavel ? '' : ' · não apadrinhável'}`],
     campos: [['nome', 'Nome completo', 'text', 1], ['nascimento', 'Nascimento', 'date'], ['unidade', 'Unidade', 'sel:sede=Sede,abrigo=Abrigo (não é apadrinhada)', 1], ['escola', 'Escola'], ['serie', 'Série'], ['turno', 'Turno na escola', 'sel:manhã,tarde,integral'],
@@ -357,16 +361,17 @@ const ENT = {
     links: (r) => [[`#/cadastros/familiares/familia_id=${r.id}`, 'Responsáveis e contatos'], [`#/cadastros/criancas/familia_id=${r.id}`, 'Crianças']] },
   familiares: { t: 'gotas_familiares', nome: 'Responsáveis', ord: 'nome', lin: (r) => [r.nome, [r.parentesco, r.telefone, r.responsavel_legal ? 'responsável legal' : '', r.autorizado_buscar ? 'pode buscar' : ''].filter(Boolean).join(' · ')],
     campos: [['familia_id', 'Família', 'fk:gotas_familias:nome_referencia', 1], ['nome', 'Nome', 'text', 1], ['parentesco', 'Parentesco'], ['telefone', 'Telefone', 'tel'], ['documento', 'Documento'], ['responsavel_legal', 'Responsável legal', SIM], ['autorizado_buscar', 'Autorizado a buscar a criança', SIM], ['contato_emergencia', 'Contato de emergência', SIM]] },
-  consentimentos: { t: 'gotas_consentimentos', nome: 'Autorizações (LGPD e imagem)', ord: 'registrado_em', desc: true, novoSo: true, lin: (r, x) => [`${x.nomeFk('crianca_id', r.crianca_id)} · ${FIN[r.finalidade]}`, `${r.concedido ? '✔ autorizado' : '✖ não autorizado'}${r.revogado_em ? ' · REVOGADO' : ''} · ${esc(r.responsavel_nome)} · ${dataBR(r.data_assinatura || r.registrado_em)}${r.documento_path ? ' · 📎 termo' : ' · sem termo anexado'}`],
+  consentimentos: { t: 'gotas_consentimentos', nome: 'Autorizações (LGPD e imagem)', ord: 'registrado_em', desc: true, novoSo: true, lin: (r, x) => [`${x.nomeFk('crianca_id', r.crianca_id)} · ${FIN[r.finalidade]}`, `${r.concedido ? '✔ autorizado' : '✖ não autorizado'}${r.revogado_em ? ' · REVOGADO' : ''} · ${r.responsavel_nome} · ${dataBR(r.data_assinatura || r.registrado_em)}${r.documento_path ? ' · 📎 termo' : ' · sem termo anexado'}`],
     ajuda: 'Cada autorização fica registrada com quem assinou e quem lançou no sistema. Para mudar, lance uma nova (a mais recente vale) ou marque como revogada.',
     campos: [['crianca_id', 'Criança', 'fk:gotas_criancas:nome', 1], ['finalidade', 'Para quê', 'sel:' + Object.entries(FIN).map(([k, v]) => `${k}=${v}`).join(','), 1], ['concedido', 'A família autorizou', SIM, 0, true], ['responsavel_nome', 'Quem assinou (responsável legal)', 'text', 1], ['responsavel_parentesco', 'Parentesco'], ['data_assinatura', 'Data da assinatura', 'date'], ['documento_path', 'Termo assinado (foto ou PDF)', 'file:gotas-termos'], ['revogado_em', 'Revogado em', 'datetime']] },
-  doadores: { t: 'gotas_doadores', nome: 'Doadores', ord: 'nome', lin: (r) => [r.nome, `${r.tipo} · ${r.plano || 'sem plano'}${r.valor_mensal ? ' · ' + brl(r.valor_mensal) + '/mês' : ''}${r.forma_pagamento ? ' · ' + (r.forma_pagamento === 'pix' ? 'PIX automático' : 'boleto') : ''}${r.ativo === false ? ' · inativo' : ''}`],
+  doadores: { t: 'gotas_doadores', nome: 'Doadores', ord: 'nome', lin: (r) => [r.nome, `${r.tipo} · ${r.plano || 'sem plano'}${r.valor_mensal ? ' · ' + brl(r.valor_mensal) + '/mês' : ''}${r.forma_pagamento ? ' · ' + (r.forma_pagamento === 'pix' ? 'PIX automático' : 'boleto') : ''}${r.ativo === false ? ' · inativo' : ''}${tagEmail(r)}${r.ca_pessoa_id ? '' : ' <span class="tag">fora do Conta Azul</span>'}`],
+    ajuda: 'Nome, e-mail e WhatsApp de quem está no Conta Azul são atualizados sozinhos nos dois sistemas.',
     campos: [['tipo', 'Tipo', 'sel:PF=Pessoa física,PJ=Empresa', 1], ['nome', 'Nome / razão social', 'text', 1], ['documento', 'CPF / CNPJ'], ['email', 'E-mail (recebe os relatórios)', 'email'], ['telefone', 'WhatsApp', 'tel'], ['contato_nome', 'Pessoa de contato (empresa)'], ['conta_azul_nome', 'Nome igual ao do Conta Azul (para casar os pagamentos)'], ['plano', 'Plano', 'sel:amigo=Amigo do Gotas,padrinho=Padrinho/Madrinha,empresa=Empresa Amiga,avulso=Doação avulsa'], ['valor_mensal', 'Valor mensal (R$)', 'num'], ['forma_pagamento', 'Como paga', 'sel:boleto=Boleto (o Conta Azul envia todo mês),pix=PIX (o sistema envia o QR code todo mês)'], ['dia_cobranca', 'Dia do mês do QR code PIX (1 a 28)', 'num'], ['ativo', 'Ativo', SIM, 0, true], ['origem', 'Como chegou']],
     links: (r) => [[`#/cadastros/apadrinhamentos/doador_id=${r.id}`, 'Afilhados'], [`#/cadastros/patrocinios/doador_id=${r.id}`, 'Patrocínios']] },
   apadrinhamentos: { t: 'gotas_apadrinhamentos', nome: 'Apadrinhamentos', ord: 'criado_em', desc: true, lin: (r, x) => [`${x.nomeFk('crianca_id', r.crianca_id)} ← ${x.nomeFk('doador_id', r.doador_id)}`, `${r.valor_mensal ? brl(r.valor_mensal) + '/mês · ' : ''}desde ${dataBR(r.inicio)}${r.fim ? ' até ' + dataBR(r.fim) : ''}`],
     ajuda: 'Uma criança pode ter vários padrinhos. Crianças do abrigo não são apadrinhadas.',
     campos: [['crianca_id', 'Criança', 'fk:gotas_criancas:nome', 1], ['doador_id', 'Padrinho / madrinha', 'fk:gotas_doadores:nome', 1], ['valor_mensal', 'Valor mensal (R$)', 'num'], ['inicio', 'Início', 'date'], ['fim', 'Fim', 'date']] },
-  patrocinios: { t: 'gotas_patrocinios', nome: 'Patrocínios de empresas', ord: 'inicio', desc: true, lin: (r, x) => [`${x.nomeFk('doador_id', r.doador_id)} → ${r.alvo === 'sala' ? x.nomeFk('sala_id', r.sala_id) : r.alvo === 'atividade' ? x.nomeFk('atividade_id', r.atividade_id) : 'Gotas (geral)'}`, `${esc(r.descricao || '')}${r.valor ? ' · ' + brl(r.valor) : ''}`],
+  patrocinios: { t: 'gotas_patrocinios', nome: 'Patrocínios de empresas', ord: 'inicio', desc: true, lin: (r, x) => [`${x.nomeFk('doador_id', r.doador_id)} → ${r.alvo === 'sala' ? x.nomeFk('sala_id', r.sala_id) : r.alvo === 'atividade' ? x.nomeFk('atividade_id', r.atividade_id) : 'Gotas (geral)'}`, `${r.descricao || ''}${r.valor ? ' · ' + brl(r.valor) : ''}`],
     ajuda: 'A empresa recebe toda semana o relatório da atividade ou da sala que patrocina (ex.: reforma do ar-condicionado da sala de informática → todas as atividades daquela sala).',
     campos: [['doador_id', 'Empresa / doador', 'fk:gotas_doadores:nome', 1], ['alvo', 'O que patrocina', 'sel:atividade=Uma atividade,sala=Uma sala,geral=O Gotas em geral', 1], ['atividade_id', 'Atividade', 'fk:gotas_atividades:nome'], ['sala_id', 'Sala', 'fk:gotas_salas:nome'], ['descricao', 'Descrição (ex.: reforma dos ar-condicionados)'], ['valor', 'Valor (R$)', 'num'], ['inicio', 'Início', 'date'], ['fim', 'Fim', 'date']] },
   voluntarios: { t: 'gotas_voluntarios', nome: 'Voluntários', ord: 'nome', lin: (r) => [r.nome, `${r.tipo || 'PF'} · ${r.area || ''} · ${r.status || ''}${r.antecedentes_ok ? ' · antecedentes ok' : ''}${r.termo_assinado_em ? ' · termo assinado' : ''}`],
@@ -407,19 +412,41 @@ TELAS.cadastros = async (main, [ent, arg, aba]) => {
   if (arg && arg.startsWith('id=')) return formEnt(main, ent, arg.slice(3));
   if (arg === 'novo' || (arg && arg.startsWith('novo&'))) return formEnt(main, ent, null, Object.fromEntries(new URLSearchParams(arg.slice(5))));
   const filtro = arg && arg.includes('=') ? Object.fromEntries([arg.split('=')]) : null;
-  let p = sb.from(e.t).select('*').order(e.ord, { ascending: !e.desc }).limit(500);
-  if (filtro) for (const [k, v] of Object.entries(filtro)) p = p.eq(k, v);
-  const [rows, x] = await Promise.all([q(p), auxFk(e)]);
   const pk = e.pk || ['id'];
-  main.innerHTML = `<a class="voltar" href="#/cadastros">‹ Cadastros</a><h1>${e.nome}</h1>${e.ajuda ? `<p class="sub">${e.ajuda}</p>` : '<p class="sub"></p>'}
-  <div class="row" style="margin-bottom:12px"><label class="f" style="margin:0">Buscar<input id="cb" placeholder="digite para filtrar"></label><div style="flex:0 0 auto"><a class="btn" href="#/cadastros/${ent}/novo${filtro ? '&' + new URLSearchParams(filtro) : ''}">+ Novo</a></div></div>
-  ${filtro ? `<p class="sub">Filtrado. <a href="#/cadastros/${ent}">ver todos</a></p>` : ''}<div class="lista" id="cl"></div>`;
-  const desenha = (txt) => {
-    const t = (txt || '').toLowerCase();
-    $('#cl').innerHTML = rows.map((r) => [r, e.lin(r, x)]).filter(([, l]) => !t || (l[0] + ' ' + l[1]).toLowerCase().includes(t)).map(([r, l]) =>
-      `<a class="item" style="text-decoration:none;color:inherit" href="#/cadastros/${ent}/id=${encodeURIComponent(pk.map((k) => r[k]).join('|'))}"><div class="t"><b>${l[0]}</b><span>${l[1]}</span></div><span>›</span></a>`).join('') || '<div class="vazio">Nada cadastrado.</div>';
+  const busca = () => { let p = sb.from(e.t).select('*').order(e.ord, { ascending: !e.desc }); for (const k of pk) p = p.order(k); for (const [k, v] of Object.entries(filtro || {})) p = p.eq(k, v); return p; };
+  const [rows, x] = await Promise.all([todas(busca), auxFk(e)]);
+  const grupos = FILTROS[ent] || [], chave = 'gotas-filtro-' + ent;
+  let est = {}; try { est = JSON.parse(sessionStorage.getItem(chave)) || {}; } catch { /* começa sem filtro */ }
+  let marc = validos(grupos, est.marc), aberto = !!est.aberto;
+  const linhas = rows.map((r) => { const l = e.lin(seguro(r), x); return { r, l, txt: [l[0], l[1], esc(r.email || '')].join(' ').replace(/<[^>]*>/g, ' ').toLowerCase() }; });
+  main.innerHTML = `<a class="voltar" href="#/cadastros">‹ Cadastros</a><h1>${e.nome}</h1><p class="sub">${e.ajuda || ''}</p>
+  <div class="ferr"><input id="cb" type="search" aria-label="Buscar" placeholder="Buscar por nome" value="${esc(est.txt || '')}">
+    ${grupos.length ? '<button type="button" class="btn sec" id="cf" aria-controls="cp"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filtros<span class="n" id="cn"></span></button>' : ''}
+    <a class="btn" href="#/cadastros/${ent}/novo${filtro ? '&' + new URLSearchParams(filtro) : ''}">+ Novo</a></div>
+  ${grupos.length ? `<div class="painel" id="cp"><div><div class="card">${grupos.map(([g, t, ops]) => `<div class="grupo" role="group" aria-label="${t}"><b>${t}</b><div class="chips">${ops.map(([v, l]) => `<button type="button" class="chip" data-g="${g}" data-v="${v}">${l} <i></i></button>`).join('')}</div></div>`).join('')}</div></div></div>` : ''}
+  ${filtro ? `<p class="sub">Mostrando só os ligados ao registro anterior. <a href="#/cadastros/${ent}">Ver todos</a></p>` : ''}
+  <div class="resumo"><span id="cr" role="status"></span><span class="chips" id="ca"></span></div><div class="lista" id="cl"></div>`;
+  const desenha = () => {
+    const bruto = $('#cb').value, t = esc(bruto.trim().toLowerCase()), base = linhas.filter((o) => !t || o.txt.includes(t));
+    const vis = base.filter((o) => passa(grupos, marc, o.r)), n = Object.values(marc).reduce((s, v) => s + v.length, 0);
+    try { sessionStorage.setItem(chave, JSON.stringify({ marc, aberto, txt: bruto })); } catch { /* sem armazenamento: só não lembra */ }
+    $('#cl').innerHTML = vis.map(({ r, l }) =>
+      `<a class="item" style="text-decoration:none;color:inherit" href="#/cadastros/${ent}/id=${encodeURIComponent(pk.map((k) => r[k]).join('|'))}"><div class="t"><b>${l[0]}</b><span>${l[1]}</span></div><span>›</span></a>`).join('') || `<div class="vazio">${rows.length ? 'Nenhum cadastro com esses filtros.' : 'Nada cadastrado.'}</div>`;
+    $('#cr').textContent = vis.length === rows.length ? `${rows.length} ${rows.length === 1 ? 'cadastro' : 'cadastros'}` : `${vis.length} de ${rows.length}`;
+    if (!grupos.length) return;
+    const cont = contar(grupos, marc, base.map((o) => o.r));
+    main.querySelectorAll('#cp .chip').forEach((b) => { const on = !!marc[b.dataset.g]?.includes(b.dataset.v), c = cont[b.dataset.g][b.dataset.v]; b.classList.toggle('on', on); b.classList.toggle('zero', !c && !on); b.setAttribute('aria-pressed', on); b.querySelector('i').textContent = c; });
+    $('#ca').innerHTML = n ? grupos.flatMap(([g, t2, ops]) => ops.filter(([v]) => marc[g]?.includes(v)).map(([v, l]) => `<button type="button" class="chip on" data-g="${g}" data-v="${v}" aria-label="Tirar filtro ${t2}: ${l}">${l} ×</button>`)).join('') + '<button type="button" class="chip" data-limpa>Limpar</button>' : '';
+    $('#cn').textContent = n || ''; $('#cf').setAttribute('aria-expanded', aberto); $('#cf').classList.toggle('on', aberto); $('#cp').classList.toggle('aberto', aberto); $('#cp').inert = !aberto;
   };
-  $('#cb').oninput = (ev) => desenha(ev.target.value); desenha();
+  const clique = (ev) => {
+    const b = ev.target.closest('.chip'); if (!b) return;
+    if ('limpa' in b.dataset) marc = {};
+    else { const { g, v } = b.dataset, a = marc[g] || []; marc = validos(grupos, { ...marc, [g]: a.includes(v) ? a.filter((y) => y !== v) : [...a, v] }); }
+    desenha();
+  };
+  if (grupos.length) { $('#cf').onclick = () => { aberto = !aberto; desenha(); }; $('#cp').onclick = clique; $('#ca').onclick = clique; }
+  $('#cb').oninput = desenha; desenha();
 };
 async function formEnt(main, ent, id, pre = {}, emb = false) {
   const e = ENT[ent], pk = e.pk || ['id'];
@@ -441,6 +468,7 @@ async function formEnt(main, ent, id, pre = {}, emb = false) {
   };
   const voltar = `#/cadastros/${ent}`;
   main.innerHTML = `${emb ? '' : `<a class="voltar" href="${voltar}">‹ ${e.nome}</a><h1>${id ? 'Editar' : 'Novo'}</h1>${e.ajuda ? `<p class="sub">${e.ajuda}</p>` : ''}`}
+  ${ent === 'doadores' && id && situacaoEmail(r) === 'errado' ? `<div class="card" role="alert" style="border-color:#f3c6cc"><b>E-mail errado ou devolvido.</b> As mensagens para ${esc(r.email)} não chegam. Corrija abaixo e salve.</div>` : ''}
   <form class="card" id="fe">${e.campos.map(campo).join('')}<div class="acoes"><button class="btn ok">Salvar</button>${id && !e.novoSo ? '<button type="button" class="btn del" id="fx">Excluir</button>' : ''}</div></form>
   ${id && e.links ? `<div class="acoes">${e.links(r).map(([h, l]) => `<a class="btn sec" href="${h}">${l}</a>`).join('')}</div>` : ''}`;
   $('#fe').onclick = async (ev) => { const a = ev.target.closest('[data-ver]'); if (!a) return; ev.preventDefault(); try { const u = await q(sb.storage.from(a.dataset.b).createSignedUrl(a.dataset.ver, 300)); window.open(u.signedUrl, '_blank'); } catch (x) { falha(x); } };
