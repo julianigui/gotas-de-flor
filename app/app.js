@@ -696,7 +696,12 @@ async function abaContaAzul(fv) {
       <p class="sub">No Portal do Desenvolvedor do Conta Azul, crie um app com o endereço de retorno abaixo e cole aqui o Client ID e o Client Secret.</p>
       <p><code style="word-break:break-all">https://hshberyfphbrccrnltyw.supabase.co/functions/v1/gotas-contaazul</code></p>
       <div class="row"><label class="f">Client ID<input id="cid" autocomplete="off" placeholder="${st.app_configurado ? '(já salvo)' : ''}"></label><label class="f">Client Secret<input id="csec" type="password" autocomplete="off" placeholder="${st.app_configurado ? '(já salvo)' : ''}"></label></div>
-      <div class="acoes"><button class="btn sec peq" id="csal">Salvar</button></div></details>` : ''}
+      <div class="acoes"><button class="btn sec peq" id="csal">Salvar</button></div></details>
+    <details><summary>Aviso automático do Conta Azul</summary>
+      <p class="sub">No Portal do Desenvolvedor, abra o app, seção Webhooks, use o mesmo endereço acima e marque parcela.criada e parcela.atualizada. Depois de salvar lá, copie o Segredo de assinatura e cole aqui.</p>
+      <p id="cwst" class="sub"></p>
+      <label class="f">Segredo de assinatura<input id="cwseg" type="password" autocomplete="off" placeholder="whsec_..."></label>
+      <div class="acoes"><button class="btn sec peq" id="cwsal">Salvar</button></div></details>` : ''}
     <div class="acoes">${master ? `<button class="btn peq" id="ccon">${st.conectado ? 'Conectar de novo' : 'Conectar ao Conta Azul'}</button>` : ''}
       <button class="btn sec peq" id="csync" ${st.conectado ? '' : 'disabled'}>Atualizar agora</button>
       ${master ? `<button class="btn sec peq" id="cmodo">${real ? 'Voltar ao modo teste' : 'Ligar emissão real de boletos'}</button>` : ''}</div></div>
@@ -705,6 +710,11 @@ async function abaContaAzul(fv) {
     ${cps.map((c) => `<tr${c.vencimento < h ? ' style="color:#b3261e"' : ''}><td>${dataBR(c.vencimento)}</td><td>${esc(c.descricao)}</td><td>${esc(c.fornecedor || '')}</td><td>${esc(c.categoria || '')}</td><td>${brl(c.em_aberto)}</td></tr>`).join('') || '<tr><td colspan="5">Nada em aberto.</td></tr>'}</table></div>
   <h2>Cobranças de doadores</h2><div class="lista">${cobs.map((c) => `<div class="item" style="cursor:default"><div class="t"><b>${esc(nomeD[c.doador_id] || 'Doador')} <span class="tag ${TAG[c.status] ?? ''}">${c.status}</span></b><span>${brl(c.valor)} · vence ${dataBR(c.vencimento)}${c.erro ? ' · ' + esc(c.erro) : ''}</span></div>${c.url ? `<a class="btn sec peq" target="_blank" rel="noopener" href="${esc(c.url)}">Boleto</a>` : ''}</div>`).join('') || '<p class="sub">Nenhuma cobrança ainda. Elas aparecem quando um doador novo é cadastrado (Site → Cadastros).</p>'}</div>`;
   if ($('#csal')) $('#csal').onclick = async () => { try { await q(sb.rpc('gotas_contaazul_config', { p_client_id: $('#cid').value, p_client_secret: $('#csec').value })); toast('Salvo.'); rota(); } catch (x) { falha(x); } };
+  if ($('#cwsal')) {
+    const mostra = (r) => { if ($('#cwst')) $('#cwst').textContent = (r.configurado ? 'Segredo já salvo.' : 'Ainda não configurado.') + (r.ultimo ? ' Último aviso recebido: ' + dataHora(r.ultimo.split(' ')[0]) : ''); };
+    q(sb.rpc('gotas_contaazul_webhook')).then(mostra).catch(() => {});
+    $('#cwsal').onclick = async () => { try { mostra(await q(sb.rpc('gotas_contaazul_webhook', { p_segredo: $('#cwseg').value }))); $('#cwseg').value = ''; toast('Salvo.'); } catch (x) { falha(x); } };
+  }
   if ($('#ccon')) $('#ccon').onclick = async () => { try { const r = await chamaFn('gotas-contaazul', { acao: 'autorizar_url' }); location.href = r.url; } catch (x) { falha(x); } };
   $('#csync').onclick = async (ev) => { ev.target.disabled = true; ev.target.textContent = 'Atualizando…'; try { const r = await chamaFn('gotas-contaazul', { acao: 'sincronizar' }); toast(`Pronto: ${r.contas_pagar} contas a pagar, ${r.despesas_pagas} despesas pagas.`); rota(); } catch (x) { falha(x); ev.target.disabled = false; ev.target.textContent = 'Atualizar agora'; } };
   if ($('#cmodo')) $('#cmodo').onclick = async () => {
